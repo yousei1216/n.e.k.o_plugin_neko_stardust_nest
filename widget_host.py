@@ -815,10 +815,12 @@ class DesktopWidget:
 
         v0 = self.visible
         r0 = self._rect_now()
-        press(); time.sleep(0.8)
+        press()
+        time.sleep(0.8)
         v1 = self.visible
         shown1 = bool(user32.IsWindowVisible(self.hwnd))
-        press(); time.sleep(0.8)
+        press()
+        time.sleep(0.8)
         v2 = self.visible
         shown2 = bool(user32.IsWindowVisible(self.hwnd))
         r2 = self._rect_now()

@@ -497,7 +497,7 @@ def render_bezel_image(sw: int, sh: int, dpi: float, theme: str = "sky"):
     W, H = sw + pl + pr, sh + pt + pb
     S = 2  # 2x supersampling for silky smooth curves
     w2, h2 = W * S, H * S
-    pl2, pr2, pt2, pb2 = pl * S, pr * S, pt * S, pb * S
+    pl2, pt2, pb2 = pl * S, pt * S, pb * S
     sw2, sh2 = sw * S, sh * S
 
     c_top, c_bot, c_bd, c_ear, c_star, c_dot = BEZEL_THEMES.get(theme, BEZEL_THEMES["sky"])

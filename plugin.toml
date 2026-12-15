@@ -1,0 +1,37 @@
+[plugin]
+id = "neko_stardust_nest"
+name = "星屑小窝"
+type = "plugin"
+description = "贴在桌面底部的置顶猫娘风挂机小窝（v0.9.0）：6 种常规作物 + 3 种 UR 奇迹作物（宝石萝卜/糖果萝卜/月光水晶瓜）、6 种奇幻水产钓鱼、可摸摸拎起甩飞的各性格团灵（22 件手绘装扮与 3 套主题套装、SSR 悠怡猫猫 & 新版皇家麻薯）、小屋室内大床 DIY 与厨房料理、8 尊官方 UR 猫娘守护手办、5 套界面主题、置顶猫耳 B 站小电视（支持登录/纯净全屏播放/弹幕），并与猫娘语音联动；Ctrl+Alt+H 一键隐藏，随 N.E.K.O 自动启停。"
+short_description = "桌面置顶猫娘团灵养成小窝 · 种田钓鱼换装大床DIY + 猫耳B站小电视"
+keywords = ["挂机", "桌面", "团灵", "养成", "种田", "钓鱼", "换装", "小电视", "猫娘", "游戏", "game"]
+version = "0.9.0"
+entry = "plugin.plugins.neko_stardust_nest:StardustNestPlugin"
+
+[plugin.author]
+name = "yousei1216"
+
+[plugin.sdk]
+recommended = ">=0.1.0,<0.2.0"
+supported = ">=0.1.0,<0.3.0"
+
+[plugin.i18n]
+default_locale = "zh-CN"
+locales_dir = "i18n"
+
+[plugin.store]
+enabled = false
+
+[plugin.ui]
+enabled = true
+
+[[plugin.ui.panel]]
+id = "main"
+title = "星屑小窝"
+entry = "static/index.html"
+context = "neko_stardust_nest"
+permissions = ["action:call"]
+
+[plugin_runtime]
+enabled = true
+auto_start = true

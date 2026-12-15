@@ -1,0 +1,133 @@
+/* main.js — 启动、主循环、存档、离线结算。 */
+(function (G) {
+  'use strict';
+  const SN = G.SN, R = SN.R, UI = SN.UI, B = SN.Bridge;
+  let S, dirty = false, lastSave = 0, lastTick = performance.now();
+
+  SN.markDirty = () => { dirty = true; };
+
+  function emit(e) {
+    R.spawn(e, S);
+    dirty = true;
+    if (e.type === 'ripe' && e.variant !== 'normal') {
+      const v = SN.VARIANTS[e.variant];
+      UI.toast(`✦ ${SN.CROPS[e.crop].name}长出了「${v.name}」品种！`, 'rare');
+      const d = nearest(e.plot);
+      if (d) { d.emo = 'excited'; d.emoT = 4; }
+    } else if (e.type === 'harvest' && e.variant !== 'normal') {
+      UI.toast(`收获了 ${SN.VARIANTS[e.variant].name}${SN.CROPS[e.crop].name}！+${e.value}`, 'rare');
+    } else if (e.type === 'catch' && e.variant !== 'normal') {
+      UI.toast(`钓到了 ${SN.VARIANTS[e.variant].name}${SN.FISH[e.fish].name}！+${e.value}`, 'rare');
+    } else if (e.type === 'catch' && e.fish === 'koi') {
+      UI.toast(`钓到了 ${SN.FISH.koi.name}！+${e.value}`, 'rare');
+    } else if (e.type === 'gacha_dango') {
+      const d = e.dango, r = e.rarity;
+      UI.toast(r === 'SSR' ? `✦ 传说降临！抽到了 SSR「${d.name}」！` : r === 'SR' ? `✦ 抽到了 SR ${SN.COATS[d.coat].name}${SN.ROLES[d.role].name}「${d.name}」！` : `抽到了 ${SN.ROLES[d.role].name}「${d.name}」`, r === 'R' ? '' : 'rare');
+    } else if (e.type === 'gacha_gear') {
+      UI.toast(e.isNew ? `✦ 解锁装扮「${e.item.name}」！` : `重复「${e.item.name}」，返还 +${e.refundStar} 星屑`, e.item.rarity === 'SR' && e.isNew ? 'rare' : '');
+    } else if (e.type === 'broke') {
+      const d = nearest(e.plot);
+      if (d) { d.emo = 'sad'; d.emoT = 3; }
+    }
+    if (e.type === 'harvest' || e.type === 'catch') {
+      UI.dirty = UI.dirty || S.settings.tab === 'codex';
+    }
+    if (SN.Neko) SN.Neko.onEvent(e, S);          // 猫娘联动钩子
+  }
+  UI.emit = emit;
+
+  function nearest(plot) {
+    let best = null, bd = 1e9;
+    for (const d of S.dangos) { const dd = Math.hypot(d.x - plot.x, d.y - plot.y); if (dd < bd) { bd = dd; best = d; } }
+    return best;
+  }
+
+  SN.saveNow = function () {
+    S.savedAt = Date.now();
+    dirty = false; lastSave = performance.now();
+    return B.save(SN.serialize(S));
+  };
+
+  async function boot() {
+    await R.load();
+    await B.init();
+    const raw = await B.load();
+    const view = { w: innerWidth, h: innerHeight };
+    let restoreErr = null;
+    try { S = SN.restore(raw, view); }
+    catch (e) { restoreErr = e; console.error('restore failed', e); S = SN.restore(null, view); }
+    SN.S = S;
+
+    const canvas = document.getElementById('c');
+    R.init(canvas, S);
+    UI.init(S);
+    if (restoreErr) {
+      B.cmd('backup_save');      // 把坏掉的存档单独留一份，再用默认存档开局
+      UI.toast('存档读取出错，已用默认存档开局（原存档已备份）');
+    }
+    UI.applyAppearance();         // 把保存的小窗大小 / 位置 / 透明度再确认一遍
+
+    // 离线结算
+    if (raw) {
+      const away = (Date.now() - S.savedAt) / 1000;
+      if (away > 90) {
+        const r = SN.catchUp(S, away);
+        if (r.harvested > 0 || (r.fished || 0) > 0 || r.coins > 0) { UI.welcome(r); SN.Neko && SN.Neko.welcome(r, S); }
+      }
+    }
+    // 让团灵一开始就待在田地附近
+    for (const d of S.dangos) { d.x = Math.min(d.x, S.view.w - SN.TAB_W - 40); }
+
+    // 画第一帧后才把轮廓发给宿主 → 小窗直接以正确形状现身
+    R.update(0); R.draw(S, UI);
+    SN.Shape.start(canvas);
+    requestAnimationFrame(() => requestAnimationFrame(() => SN.Shape.now && SN.Shape.now()));
+
+    setInterval(simStep, 100);
+    requestAnimationFrame(frame);
+    setInterval(() => { if (dirty || performance.now() - lastSave > 20000) SN.saveNow(); }, 4000);
+    setInterval(() => { if (Date.now() - (UI.hold || 0) > 700 && !UI.holding) UI.dirty = true; }, 2500);
+    // 挂机期间每隔 30 分钟轻声试探一次官方猫娘 API（严格受宿主安静/普通/话痨限频与夜间免打扰控制）
+    setInterval(() => { if (SN.Neko && SN.Neko.ambientTick) SN.Neko.ambientTick(S); }, 30 * 60 * 1000);
+    document.getElementById('panel').addEventListener('pointerdown', () => { UI.hold = Date.now(); });
+    addEventListener('pagehide', () => B.beacon(SN.serialize(S)));
+    addEventListener('beforeunload', () => B.beacon(SN.serialize(S)));
+
+    // 心跳：NEKO 的插件服务消失（NEKO 退出）→ 自己关窗。Job Object 之外的第二道保险。
+    // 两路都检查：插件服务（NEKO 主体）+ 本地通信桥（插件进程），任何一路连续 3 次（15 秒）连不上就存档并关闭。
+    let fails = 0;
+    setInterval(async () => {
+      if (!B.ok) return;
+      let alive = true;
+      try { const r = await fetch('/plugin/neko_stardust_nest/ui-info', { cache: 'no-store' }); if (!r.ok) alive = false; } catch (e) { alive = false; }
+      if (alive) { try { await B.ping(); } catch (e) { alive = false; } }
+      fails = alive ? 0 : fails + 1;
+      if (fails >= 3) { SN.saveNow(); window.close(); }
+    }, 5000);
+  }
+
+  function simStep() {
+    const now = performance.now();
+    let dt = (now - lastTick) / 1000;
+    lastTick = now;
+    if (dt > 3) {                           // 电脑睡眠 / 窗口被挂起很久：当离线处理
+      const r = SN.catchUp(S, dt);
+      if (r.harvested > 0 || (r.fished || 0) > 0) { UI.welcome(r); SN.Neko && SN.Neko.welcome(r, S); }
+      return;
+    }
+    SN.tick(S, dt, { emit });
+  }
+
+  let lastFrame = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - lastFrame) / 1000);
+    lastFrame = now;
+    R.update(dt);
+    R.draw(S, UI);
+    UI.frame(now / 1000);
+    if (SN.Shape) SN.Shape.fast = S.dangos.some((d) => d.st === 'held' || d.st === 'fly');
+    requestAnimationFrame(frame);
+  }
+
+  boot().catch((e) => { console.error(e); document.title = '星屑小窝'; });
+})(typeof globalThis !== 'undefined' ? globalThis : window);

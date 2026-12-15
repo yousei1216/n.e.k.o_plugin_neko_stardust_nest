@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>星屑小窝 · 控制台</title>
+<style>
+  body { font: 14px/1.6 "Microsoft YaHei", sans-serif; margin: 0; padding: 18px; background: #f3f9ff; color: #2f3b57; }
+  h1 { font-size: 18px; margin: 0 0 4px; } .sub { color: #6b82a6; margin-bottom: 14px; }
+  button { font: inherit; padding: 8px 14px; margin: 0 8px 8px 0; border: 2px solid #2f3b57; border-radius: 8px;
+           background: #fff; color: #2f3b57; cursor: pointer; box-shadow: 2px 2px 0 #2f3b57; }
+  button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #2f3b57; }
+  pre { background: #fff; border: 2px solid #bfe6ff; border-radius: 8px; padding: 12px; overflow: auto; max-height: 60vh; white-space: pre-wrap; }
+  kbd { background: #fff; border: 1px solid #2f3b57; border-radius: 4px; padding: 0 5px; }
+</style>
+</head>
+<body>
+  <h1>✦ 星屑小窝 · 控制台</h1>
+  <div class="sub">热键 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> 显示/隐藏；点团灵摸摸，按住拎起可甩飞；在「设置」里调大小、透明度和猫娘联动。</div>
+  <div>
+    <button data-a="widget_open">打开小窗</button>
+    <button data-a="widget_toggle">显示/隐藏</button>
+    <button data-a="widget_close">关闭小窗</button>
+    <button data-a="widget_status">小窗状态</button>
+    <button data-a="garden_status">小窝现状</button>
+    <button data-a="say_test">让猫娘说一句</button>
+    <button data-a="probe">环境自检</button>
+    <button data-a="widget_snapshot">截图（调试）</button>
+  </div>
+  <pre id="out">点上面的按钮…</pre>
+<script>
+  const out = document.getElementById('out');
+  document.querySelectorAll('button').forEach((b) => b.onclick = async () => {
+    out.textContent = '…';
+    try {
+      const r = await fetch(`/plugin/neko_stardust_nest/hosted-ui/action/${b.dataset.a}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ args: {}, kind: 'panel' }),
+      });
+      out.textContent = JSON.stringify(await r.json(), null, 2);
+    } catch (e) { out.textContent = String(e); }
+  });
+</script>
+</body>
+</html>

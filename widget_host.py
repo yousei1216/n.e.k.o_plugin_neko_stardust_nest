@@ -927,8 +927,8 @@ def probe() -> dict[str, Any]:
     try:
         import PIL
         info["pillow"] = PIL.__version__
-        from PIL import ImageGrab  # noqa: F401
-        info["imagegrab"] = True
+        from PIL import ImageGrab
+        info["imagegrab"] = ImageGrab is not None
     except Exception as e:  # noqa: BLE001
         info["pillow_error"] = f"{type(e).__name__}: {e}"
     info["browser"] = find_browser()

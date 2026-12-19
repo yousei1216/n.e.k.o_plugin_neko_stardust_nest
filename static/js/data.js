@@ -45,6 +45,83 @@
   };
   SN.UR_CROP_ORDER = ['gem_radish', 'candy_turnip', 'moon_melon', 'sakura_crystal', 'star_cake_fruit', 'aurora_lotus'];
 
+  // ---- 🌱 邻田星光杂交配方（把指定两种作物种在紧挨着的相邻田地，收获时触发星光共鸣 → 对应 UR 奇迹果伴生概率 ×5！） ----
+  SN.HYBRIDS = [
+    { id: 'h_gem',    pair: ['carrot', 'radish'],           ur: 'gem_radish',      name: '红粉晶簇共鸣',   desc: '胡萝卜 × 樱桃小萝卜相邻 → 伴生 UR 星钻宝石萝卜概率 ×5！' },
+    { id: 'h_candy',  pair: ['strawberry', 'corn'],         ur: 'candy_turnip',    name: '草莓爆米花共鸣', desc: '草莓 × 黄金甜玉米相邻 → 伴生 UR 彩虹糖果萝卜概率 ×5！' },
+    { id: 'h_moon',   pair: ['blueberry', 'peach'],         ur: 'moon_melon',      name: '月桃露华共鸣',   desc: '月亮蓝莓 × 蜜桃小瓜相邻 → 伴生 UR 月光水晶瓜概率 ×5！' },
+    { id: 'h_sakura', pair: ['strawberry', 'sakura_berry'], ur: 'sakura_crystal',  name: '春樱莓香共鸣',   desc: '草莓 × 樱花莓果相邻 → 伴生 UR 樱晶冰花果概率 ×5！' },
+    { id: 'h_cake',   pair: ['pumpkin', 'grape'],           ur: 'star_cake_fruit', name: '甜点星云共鸣',   desc: '奶油小南瓜 × 紫晶葡萄相邻 → 伴生 UR 星云奶油泡芙果概率 ×5！' },
+    { id: 'h_aurora', pair: ['sunflower', 'starfruit'],     ur: 'aurora_lotus',    name: '双星极光共鸣',   desc: '星光向日葵 × 梦境杨桃相邻 → 伴生 UR 极光琉璃莲概率 ×5！' },
+  ];
+
+  // ---- 🐠 活体星光水族馆配置 ----
+  SN.AQUA_MAX = 12;
+  SN.AQUA_BUBBLE_MAX = 8;
+  SN.AQUA_BUBBLE_SEC = 60;
+  SN.AQUA_BUBBLE_VAL = { N: 18, R: 34, SR: 68, UR: 150 };
+
+  // ---- 🛒 星海旅商猫：定时来访二选一漂流奇遇 ----
+  SN.MERCHANT_EVENTS = [
+    {
+      title: '迷路的小白猫旅人',
+      desc: '货车旁蹲着一只盯着零食包咽口水的小白猫，眼睛亮晶晶地看着你～',
+      choices: [
+        { label: '请它吃小鱼干（-30🪙）', cost: 30, star: 2, mood: 12, reply: '小白猫开心到原地转圈，送了你两颗口袋里珍藏的星屑 ✦！' },
+        { label: '温柔摸摸头指路（免费）', cost: 0, coins: 90, mood: 8, reply: '小白猫临走时留下了一枚幸运小铜铃，换了 +90 金币！' },
+      ],
+    },
+    {
+      title: '闪光星海漂流瓶',
+      desc: '旅商猫在云河边捞起一个塞着纸条的玻璃瓶，问你要不要一起打开看看。',
+      choices: [
+        { label: '立刻拔开木塞！', cost: 0, star: 1, coins: 80, reply: '里面装着一张「主人天天开心」的祝福卡和亮晶晶星屑！' },
+        { label: '添一点星尘再放回星海（-20🪙）', cost: 20, fert: 3, star: 1, reply: '云河回赠了 3 袋星屑肥料和一颗温柔星屑～' },
+      ],
+    },
+    {
+      title: '团灵们的秘密茶会',
+      desc: '旅商猫带了一壶刚泡好的樱花红茶，草地上的团灵们闻着香味围了过来！',
+      choices: [
+        { label: '请全体团灵喝下午茶（-50🪙）', cost: 50, mood: 25, stam: 25, star: 1, reply: '全体团灵体力心情大回暖，干劲十足啦～' },
+        { label: '和旅商猫讨教种田秘籍', cost: 0, fert: 2, coins: 60, reply: '旅商猫笑眯眯塞给你 2 袋星屑肥和 60 金币小费！' },
+      ],
+    },
+    {
+      title: '彩虹气象风向标',
+      desc: '货车顶上的猫耳风铃叮当响起，旅商猫说今天云层里藏着好运气～',
+      choices: [
+        { label: '敲三下风铃祈福', cost: 0, star: 2, reply: '叮铃铃～一阵樱花微风拂过，落下 +2 ✦ 星屑！' },
+        { label: '帮旅商猫擦亮玻璃灯', cost: 0, coins: 140, reply: '旅商猫连连道谢，递上 +140 金币报酬！' },
+      ],
+    },
+    {
+      title: '神秘小种子盲袋',
+      desc: '货车角落滚出一小袋沾满星粉的奇异糖豆，闻起来香香甜甜的。',
+      choices: [
+        { label: '收下给厨房添点心（-25🪙）', cost: 25, dish: 'pumpkin_pie', star: 1, reply: '意外收获一份刚出炉的「奶油南瓜派」与 +1 ✦！' },
+        { label: '送给草地上的蝴蝶们', cost: 0, coins: 110, mood: 10, reply: '彩蝶们围着草地翩翩起舞，留下 +110 金币与好心情！' },
+      ],
+    },
+    {
+      title: '老相册里的猫娘明信片',
+      desc: '旅商猫翻出一张印着林悠怡和小团子合影的限量纪念明信片！',
+      choices: [
+        { label: '珍藏并回赠纪念币（-40🪙）', cost: 40, star: 2, fert: 2, reply: '明信片散发暖光，收获 +2 ✦ 星屑与 2 袋星屑肥！' },
+        { label: '和大家一起欣赏合影', cost: 0, mood: 18, coins: 75, reply: '大家看得乐呵呵的，心情大涨并收获 +75 金币！' },
+      ],
+    },
+  ];
+
+  // ---- 🃏 星屑图鉴翻翻乐：5 大随机轮换牌组主题 ----
+  SN.MEMORY_THEMES = [
+    { id: 'fish',      name: '奇幻水产局', desc: '全套 12 种奇幻池塘水产翻翻乐！' },
+    { id: 'bugs',      name: '灵蝶花园局', desc: '12 种四季天气联动灵蝶轻舞局！' },
+    { id: 'crops',     name: '田园丰收局', desc: '12 种可爱作物 + UR 奇迹果大集合！' },
+    { id: 'dishes',    name: '暖心甜品局', desc: '8 道小屋美味料理与甜点牌组！' },
+    { id: 'figurines', name: '猫娘全明星', desc: '8 尊官方 UR 猫娘手办特别限定牌组！' },
+  ];
+
   // p = 基础出现概率（收获成熟那一刻判定；施肥 ×3）
   SN.VARIANTS = {
     normal: { name: '普通', mult: 1,  p: 0,       star: 0 },

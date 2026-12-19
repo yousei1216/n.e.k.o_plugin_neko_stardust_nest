@@ -9,10 +9,11 @@
     dangoSub: 'list', farmSub: 'crop', dressId: null, gearSlot: 'all', lastPull: null, confirmRetire: null,
     roomOpen: false, roomTab: 'inside', roomEdit: false, roomSel: null, roomDrag: null, roomDirty: true, feedTarget: 'tired',
     roomHouseId: null, roomFurnSet: 'all', decorTheme: 'all',
+    aquaOpen: false, merchOpen: false, memOpen: false, memDeck: null, memLock: false,
   });
   const $ = (s) => document.querySelector(s);
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n)));
-  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=130" draggable="false" alt="">`;
+  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=140" draggable="false" alt="">`;
   let S;
 
   const TAB_ICONS = {
@@ -53,6 +54,14 @@
       UI.layout(); UI.dirty = true;
       if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
     });
+    const ha = $('#hud-aqua');
+    if (ha) ha.addEventListener('click', () => (UI.aquaOpen ? UI.closeAqua() : UI.openAqua()));
+    const hm = $('#hud-merch');
+    if (hm) hm.addEventListener('click', () => {
+      if (UI.merchOpen) UI.closeMerch();
+      else if (SN.merchantActive && SN.merchantActive(S)) UI.openMerch();
+      else { S.settings.open = true; UI.farmSub = 'arcade'; UI.setTab('farm'); UI.layout(); UI.dirty = true; }
+    });
     const he = $('#hud-env');
     if (he) he.addEventListener('click', () => {
       const order = SN.ENV_WEATHER_ORDER || ['auto', 'clear', 'rain', 'snow', 'sakura'];
@@ -91,6 +100,7 @@
     $('#toolbar').addEventListener('click', onToolbarClick);
     $('#welcome').addEventListener('click', () => { $('#welcome').hidden = true; });
     initRoomEvents();
+    initExtraModals();
     const cv = R.canvas;
     cv.addEventListener('pointermove', onMove);
     cv.addEventListener('pointerdown', onDown);
@@ -107,7 +117,7 @@
 
   UI.setZen = function (on) {
     S.settings.zen = !!on;
-    if (on) { UI.closeRoom && UI.closeRoom(); UI.building = false; }
+    if (on) { UI.closeRoom && UI.closeRoom(); UI.closeAqua && UI.closeAqua(); UI.closeMerch && UI.closeMerch(); UI.closeMemory && UI.closeMemory(); UI.building = false; }
     UI.applyZen();
     SN.markDirty && SN.markDirty();
     if (!on) UI.toast('已退出专注模式～');
@@ -233,6 +243,17 @@
       hdn.hidden = dc === 0;
       if (dc > 0 && hdn._n !== dc) { hdn.textContent = String(dc); hdn._n = dc; }
     }
+    const haq = $('#hud-aqua'), haqn = $('#hud-aqua-n');
+    if (haqn && S.aquarium) {
+      const bn = S.aquarium.bubbles || 0;
+      haqn.hidden = bn === 0;
+      if (bn > 0 && haqn._n !== bn) { haqn.textContent = String(bn); haqn._n = bn; }
+    }
+    if (haq) haq.classList.toggle('on', !!UI.aquaOpen);
+    const hmc = $('#hud-merch'), hmcn = $('#hud-merch-n');
+    const mAct = !!(SN.merchantActive && SN.merchantActive(S));
+    if (hmc) hmc.classList.toggle('on', mAct || !!UI.merchOpen);
+    if (hmcn) hmcn.hidden = !mAct;
   };
 
   // ------------------------------------------------------------ 面板内容
@@ -242,11 +263,12 @@
   function tabFarm() {
     const sub = UI.farmSub || 'crop';
     const dCnt = SN.dailyBadgeCount ? SN.dailyBadgeCount(S) : 0;
-    const fTabs = [['crop', '种田'], ['exp', '探险' + (SN.expeditionReady(S) ? '🎁' : '')], ['wish', '祈愿'], ['daily', '日常' + (dCnt ? `(${dCnt})` : '')]];
+    const fTabs = [['crop', '种田'], ['exp', '探险' + (SN.expeditionReady(S) ? '🎁' : '')], ['wish', '祈愿'], ['daily', '日常' + (dCnt ? `(${dCnt})` : '')], ['arcade', '奇遇']];
     let h = `<div class="seg wide">${fTabs.map(([v, n]) => `<button class="${sub === v ? 'on' : ''}" data-act="fsub" data-v="${v}">${n}</button>`).join('')}</div>`;
     if (sub === 'exp') return h + tabExpedition();
     if (sub === 'wish') return h + tabWish();
     if (sub === 'daily') return h + tabDaily();
+    if (sub === 'arcade') return h + tabArcade();
     const st = S.settings;
     h += '<h3>手动种植</h3><div class="hint">点空田播种 · 点缺水的田浇水 · 点成熟的收菜 · 右键施肥 · 看到草地飞过灵蝶可随手点抓！</div><div class="cards">';
     for (const id of SN.CROP_ORDER) {
@@ -361,6 +383,29 @@
         `<div class="sub">${a.desc} · ✦${a.star}${a.tickets ? ` + 券×${a.tickets}` : ''}</div></div>` +
         `<button class="btn sm ${got ? 'dim' : ready ? 'on' : 'dim'}" data-act="claim-ach" data-id="${a.id}">${got ? '已达成' : ready ? '领取' : '未达成'}</button></div>`;
     }
+    return h;
+  }
+
+  function tabArcade() {
+    const mAct = SN.merchantActive && SN.merchantActive(S);
+    const aq = S.aquarium || { fish: [], bubbles: 0 };
+    const ar = S.arcade || { date: '', rewarded: 0, wins: 0 };
+    const today = SN.todayStr();
+    const rwLeft = ar.date === today ? Math.max(0, 5 - (ar.rewarded || 0)) : 5;
+    const cheerMin = S.cheerBuff && S.cheerBuff.t > 0 ? Math.ceil(S.cheerBuff.t / 60) : 0;
+    const links = SN.allHybridLinks ? SN.allHybridLinks(S) : [];
+    const hybN = Array.isArray(S.hybridsFound) ? S.hybridsFound.length : 0;
+    let h = '<h3>🛒 星海旅商猫（定时来访）</h3>';
+    h += `<div class="gbox ${mAct ? 'ssr' : ''}"><div class="hint">${mAct ? '✨ 旅商猫的小货车正停在草地上！带来 2.5 倍高价订单、7 折特惠与漂流奇遇～' : '每 20 分钟自动路过一次，也可摇响旅商铃立刻呼唤（冷却 5 分钟）。'}</div>` +
+      `<div class="btns">${mAct ? `<button class="btn sm on" data-act="open-merch">🛒 打开旅商摊位</button>` : `<button class="btn sm on" data-act="summon-merch">🔔 摇铃呼唤旅商猫</button>`}</div></div>`;
+    h += '<h3>🐠 活体星光水族馆</h3>';
+    h += `<div class="gbox"><div class="hint">已放养 <b>${aq.fish.length}/${SN.AQUA_MAX || 12}</b> 条奇幻水产 · 待点星光泡泡 <b>${aq.bubbles || 0}</b> 个（离线也会吐泡泡！）</div>` +
+      `<div class="btns"><button class="btn sm on" data-act="open-aqua">🐠 打开生态水族馆</button></div></div>`;
+    h += '<h3>🃏 星屑图鉴翻翻乐（30 秒解压局）</h3>';
+    h += `<div class="gbox"><div class="hint">每局随机抽 5 大图鉴主题牌面（水产/灵蝶/甜品/农庄/猫娘手办），通关赢星屑 + 10 分钟全农场 ×1.12 鼓舞加速！<br>今日剩余奖励局：<b>${rwLeft}/5</b> · 累计胜场 ${ar.wins || 0}${cheerMin ? ` · 🎉 鼓舞中 (${cheerMin}m)` : ''}</div>` +
+      `<div class="btns"><button class="btn sm on" data-act="open-mem" data-v="6">🃏 轻松 3×4 (6对)</button><button class="btn sm" data-act="open-mem" data-v="8">✨ 挑战 4×4 (8对)</button></div></div>`;
+    h += `<h3>🌱 邻田星光杂交（已发现 ${hybN}/${SN.HYBRIDS.length}）</h3>`;
+    h += `<div class="hint">把特定两种作物种在紧挨着的相邻两块田里，草地会亮起粉金星光连线，收获时对应 UR 奇迹果伴生概率 <b>×5</b>！${links.length ? `<br>✨ 当前草地已激活 <b>${links.length}</b> 条星光杂交连线！` : ''}</div>`;
     return h;
   }
 
@@ -538,7 +583,7 @@
       const sd = SN.FURN_SETS[sid];
       const ks = SN.FURN_ORDER.filter((k) => SN.FURN[k].set === sid);
       const gotN = ks.filter((k) => furnOwned.includes(k)).length;
-      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=130" title="${SN.FURN[k].name}" alt="">`).join('');
+      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=140" title="${SN.FURN[k].name}" alt="">`).join('');
       h += `<div class="setcard ${gotN === ks.length ? 'full' : ''}">${ico(sd.ico, 'ico l')}<div><span class="sprog">${gotN}/${ks.length}</span></div><div class="nm">${sd.name}</div><div class="srow">${icons}</div></div>`;
     }
     h += '</div>';
@@ -567,6 +612,14 @@
       if (n) urGot++;
       h += card(n ? 'on' : 'dim', `${rarTag('UR')}${ico(u.ico, 'ico l')}<div class="nm">${n ? u.name : '？？？'}</div><div class="sub">${n ? `已收获 ×${n} · 🪙${u.sell}` : '超低概率奇迹伴生'}</div>` +
         (n && u.diary ? `<div class="sub" style="margin-top:3px;line-height:1.35">${u.diary}</div>` : ''), '');
+    }
+    h += '</div>';
+    const hybFound = Array.isArray(S.hybridsFound) ? S.hybridsFound : [];
+    h += `<h3>🌱 邻田星光杂交配方（${hybFound.length}/${SN.HYBRIDS.length}）</h3><div class="hint">将配方中的两种作物种在相邻两块田（距离 ≤ 140px），收获时触发星光共鸣 → 对应 UR 奇迹果伴生概率 ×5！</div><div class="cards">`;
+    for (const hb of SN.HYBRIDS) {
+      const has = hybFound.includes(hb.id), u = SN.UR_CROPS[hb.ur];
+      const pNames = `${SN.CROPS[hb.pair[0]].name} + ${SN.CROPS[hb.pair[1]].name}`;
+      h += card(has ? 'on' : 'dim', `${ico(u.ico, 'ico m')}<div class="nm">${has ? hb.name : '未知星光配方'}</div><div class="sub">${has ? pNames : `提示：${SN.CROPS[hb.pair[0]].name} + ？？？`}</div>`, '');
     }
     h += '</div>';
     h += `<h3>作物图鉴 & 观察日记</h3><div class="hint">共 ${SN.CROP_ORDER.length} 种作物 + ${SN.UR_CROP_ORDER.length} 种奇迹果；变体在成熟的瞬间判定，施肥让稀有概率 ×3。</div>`;
@@ -661,7 +714,7 @@
         <button class="btn warn" data-act="quit">退出小窗</button>
       </div>
       <div class="hint">全局热键 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> 收起 / 展开。<br>关闭小窗不会丢进度，下次打开会按离线时间结算。NEKO 退出时小窗会跟着关。</div>
-      <div class="hint">星屑小窝 v1.3 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
+      <div class="hint">星屑小窝 v1.4 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
   }
 
   /** 把外观设置发给宿主（调窗口大小、位置、透明度） */
@@ -747,6 +800,15 @@
         UI.toast(r.ok ? `🏆 达成里程碑「${r.ach.name}」！+${r.ach.star}✦${r.ach.tickets ? ` +免费券×${r.ach.tickets}` : ''}` : r.error, r.ok ? 'rare' : '');
         break;
       }
+      case 'open-aqua': UI.openAqua(); break;
+      case 'open-merch': UI.openMerch(); break;
+      case 'summon-merch': {
+        const r = SN.summonMerchant(S, Date.now(), emit);
+        if (!r.ok) UI.toast(r.error);
+        else { UI.toast('🔔 叮铃铃～星海旅商猫开着小货车来串门啦！', 'rare'); UI.openMerch(); }
+        break;
+      }
+      case 'open-mem': UI.openMemory(+v || 6); break;
       case 'exp-start': {
         const r = SN.startExpedition(S, b.dataset.id, emit);
         UI.toast(r.ok ? `🎈 猫耳热气球起飞！前往「${SN.EXPEDITIONS[b.dataset.id].name}」探险啦～` : r.error);
@@ -1042,11 +1104,12 @@
     }
     const starHit = R.hitStar && R.hitStar(x, y);
     const balHit = !starHit && R.hitBalloon && R.hitBalloon(S, x, y);
-    const bugHit = (!starHit && !balHit) ? (R.hitBug && R.hitBug(S, x, y)) : null;
-    const d = (starHit || balHit || bugHit) ? null : hitDango(x, y);
-    const p = (starHit || balHit || bugHit || d) ? null : (hitFigurine(x, y) || hitPond(x, y) || hitPlot(x, y) || hitHouse(x, y) || hitInteractiveDecor(x, y));
+    const merHit = !starHit && !balHit && R.hitMerchant && R.hitMerchant(S, x, y);
+    const bugHit = (!starHit && !balHit && !merHit) ? (R.hitBug && R.hitBug(S, x, y)) : null;
+    const d = (starHit || balHit || merHit || bugHit) ? null : hitDango(x, y);
+    const p = (starHit || balHit || merHit || bugHit || d) ? null : (hitFigurine(x, y) || hitPond(x, y) || hitPlot(x, y) || hitHouse(x, y) || hitInteractiveDecor(x, y));
     UI.hoverPlot = p && p.t === 'plot' ? p.id : null;
-    R.canvas.style.cursor = (starHit || balHit || bugHit) ? 'pointer' : d ? 'grab' : p ? 'pointer' : 'default';
+    R.canvas.style.cursor = (starHit || balHit || merHit || bugHit) ? 'pointer' : d ? 'grab' : p ? 'pointer' : 'default';
     // 鼠标轻轻划过草地：冒出花瓣 / 星光 / 雨天水波纹 / 雪天雪花尘
     const nowMs = performance.now();
     if (!pr && R.spawnGrassTouch && nowMs - (UI._gtAt || 0) > 85 && Math.hypot(x - (UI._gtX || 0), y - (UI._gtY || 0)) > 22) {
@@ -1097,6 +1160,10 @@
       } else {
         S.settings.open = true; UI.farmSub = 'exp'; UI.setTab('farm'); UI.layout(); UI.dirty = true;
       }
+      return;
+    }
+    if (R.hitMerchant && R.hitMerchant(S, x, y)) {
+      UI.openMerch();
       return;
     }
     const bug = R.hitBug && R.hitBug(S, x, y);
@@ -1538,6 +1605,211 @@
     });
   }
 
+  // ------------------------------------------------------------ 🐠 水族馆 / 🛒 旅商猫 / 🃏 翻翻乐弹窗
+  UI.openAqua = function () {
+    UI.closeRoom(); UI.closeMerch(); UI.closeMemory();
+    UI.aquaOpen = true;
+    UI._roomDim = { w: 640, h: 266 }; UI.applyScale();
+    $('#aqua-modal').hidden = false;
+    UI.renderAquaSide();
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.closeAqua = function () {
+    UI.aquaOpen = false;
+    const el = $('#aqua-modal'); if (el) el.hidden = true;
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.renderAquaSide = function () {
+    if (!UI.aquaOpen) return;
+    const aq = S.aquarium || { fish: [], bubbles: 0 };
+    const st = $('#aqua-stat');
+    if (st) st.textContent = `放养 ${aq.fish.length}/${SN.AQUA_MAX || 12} 条 · 待点泡泡 ${aq.bubbles || 0}/${SN.AQUA_BUBBLE_MAX || 8}`;
+    let h = '';
+    if (aq.fish.length) {
+      h += '<div class="hint" style="margin-top:0">缸内游动中（点名字收回）：</div><div class="dpick">';
+      for (const f of aq.fish) {
+        const def = SN.FISH[f.k];
+        if (!def) continue;
+        const vt = f.variant !== 'normal' ? `[${SN.VARIANTS[f.variant].name}]` : '';
+        h += `<button class="dchip on" data-aact="rm" data-id="${f.id}">${ico(def.ico, 'ico xs')}${vt}${def.name} ✕</button>`;
+      }
+      h += '</div>';
+    }
+    h += '<div class="hint">已钓获水产（点即可免费放进缸里游动！）：</div>';
+    let any = false;
+    for (const fk of SN.FISH_ORDER) {
+      const rec = S.stats && S.stats.fish && S.stats.fish[fk];
+      if (!rec) continue;
+      const def = SN.FISH[fk];
+      for (const v of SN.VARIANT_ORDER) {
+        if (!(rec[v] > 0)) continue;
+        any = true;
+        const vt = v !== 'normal' ? `${SN.VARIANTS[v].name}·` : '';
+        h += `<div class="rcard">${ico(def.ico, 'ico m')}<div class="ri"><div class="nm">${rarTag(def.rarity)} ${vt}${def.name}</div><div class="sub">图鉴累计 ×${rec[v]}</div></div>` +
+          `<button class="btn sm" data-aact="add" data-k="${fk}" data-v="${v}">放养</button></div>`;
+      }
+    }
+    if (!any) h += '<div class="hint">先去草地上的钓鱼池钓上第一条鱼吧～</div>';
+    $('#aqua-side').innerHTML = h;
+  };
+
+  UI.openMerch = function () {
+    if (!SN.merchantActive || !SN.merchantActive(S)) { UI.toast('旅商猫暂时不在草地上，去「种植 → 奇遇」可以摇铃呼唤哦～'); return; }
+    UI.closeRoom(); UI.closeAqua(); UI.closeMemory();
+    UI.merchOpen = true;
+    UI._roomDim = { w: 560, h: 268 }; UI.applyScale();
+    $('#merch-modal').hidden = false;
+    UI.renderMerch();
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.closeMerch = function () {
+    UI.merchOpen = false;
+    const el = $('#merch-modal'); if (el) el.hidden = true;
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.renderMerch = function () {
+    if (!UI.merchOpen) return;
+    if (!SN.merchantActive(S)) { UI.closeMerch(); return; }
+    const m = S.merchant, left = Math.max(0, Math.ceil((m.until - Date.now()) / 1000));
+    const st = $('#merch-stat');
+    if (st) st.textContent = `停留剩余 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    let h = '<div class="mbox"><h3 style="margin:0 0 5px">📦 高价特需订单（2.5×）</h3>';
+    m.orders.forEach((od, idx) => {
+      const nm = od.kind === 'crop' ? SN.CROPS[od.id].name : SN.DISHES[od.id].name;
+      const ic = od.kind === 'crop' ? SN.CROPS[od.id].ico : SN.DISHES[od.id].ico;
+      const have = od.kind === 'crop' ? ((S.pantry && S.pantry[od.id]) || 0) : ((S.dishes && S.dishes[od.id]) || 0);
+      const can = !od.done && have >= od.qty;
+      h += `<div class="rcard">${ico(ic, 'ico s')}<div class="ri"><div class="nm">${nm} ×${od.qty} <small>(有${have})</small></div>` +
+        `<div class="sub">付 🪙${od.coins} + ✦${od.star}</div></div>` +
+        `<button class="btn sm ${od.done ? 'dim' : can ? 'on' : 'dim'}" data-mact="order" data-v="${idx}">${od.done ? '已交' : '交货'}</button></div>`;
+    });
+    h += '</div><div class="mbox"><h3 style="margin:0 0 5px">🏷️ 今日 7 折特惠摊</h3>';
+    m.deals.forEach((dl, idx) => {
+      const can = !dl.bought && S.coins >= dl.coins;
+      h += `<div class="rcard">${ico(dl.ico, 'ico s')}<div class="ri"><div class="nm">${dl.label}</div><div class="sub">特价 🪙${dl.coins}</div></div>` +
+        `<button class="btn sm ${dl.bought ? 'dim' : can ? 'on' : 'dim'}" data-mact="deal" data-v="${idx}">${dl.bought ? '已购' : '抢购'}</button></div>`;
+    });
+    h += '</div>';
+    if (m.event) {
+      h += `<div class="mbox full"><h3 style="margin:0 0 4px">🍾 漂流奇遇：${m.event.title}</h3><div class="hint" style="margin:0 0 6px">${m.eventDone ? '✨ ' + m.eventReply : m.event.desc}</div>`;
+      if (!m.eventDone) {
+        h += '<div class="btns" style="margin:0">' + m.event.choices.map((c, ci) => `<button class="btn sm ${ci === 0 ? 'on' : ''}" data-mact="event" data-v="${ci}">${c.label}</button>`).join('') + '</div>';
+      }
+      h += '</div>';
+    }
+    $('#merch-body').innerHTML = h;
+  };
+
+  UI.openMemory = function (pairs) {
+    UI.closeRoom(); UI.closeAqua(); UI.closeMerch();
+    UI.memOpen = true; UI.memLock = false;
+    UI.memDeck = SN.newMemoryDeck(null, pairs || 6);
+    UI._roomDim = { w: 420, h: 268 }; UI.applyScale();
+    $('#mem-modal').hidden = false;
+    UI.renderMemory();
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.closeMemory = function () {
+    UI.memOpen = false; UI.memLock = false;
+    const el = $('#mem-modal'); if (el) el.hidden = true;
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.renderMemory = function () {
+    if (!UI.memOpen || !UI.memDeck) return;
+    const dk = UI.memDeck;
+    $('#mem-title').textContent = `🃏 ${dk.theme.name}`;
+    $('#mem-stat').textContent = dk.done ? `🎉 通关！${dk.moves} 步 · 最大连击 ×${dk.maxCombo}` : `步数 ${dk.moves} · 连击 ×${dk.combo} · ${dk.matched}/${dk.pairs} 对`;
+    const grid = $('#mem-grid');
+    grid.style.gridTemplateColumns = `repeat(4, 1fr)`;
+    grid.innerHTML = dk.cards.map((c, idx) => {
+      const show = c.open || c.matched;
+      return `<button class="mcard ${c.matched ? 'hit' : c.open ? 'open' : ''}" data-midx="${idx}">${show ? ico(c.ico, 'ico') : '✦'}</button>`;
+    }).join('');
+  };
+
+  function initExtraModals() {
+    const ac = $('#aqua-close-btn'), af = $('#aqua-feed-btn'), acv = $('#aqua-cv'), aside = $('#aqua-side');
+    if (ac) ac.addEventListener('click', UI.closeAqua);
+    if (af) af.addEventListener('click', () => {
+      const r = SN.aquaFeed(S, UI.emit);
+      if (r.ok) { R.dropAquaFood(192, 48); UI.toast('✨ 撒了一把星光鱼粮，小鱼游过来啦～'); UI.renderAquaSide(); }
+      else UI.toast(r.error);
+    });
+    if (acv) acv.addEventListener('pointerdown', (e) => {
+      const r = acv.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / (r.width || 1)) * 384, y = ((e.clientY - r.top) / (r.height || 1)) * 214;
+      const bub = R.hitAquaBubble(x, y);
+      if (bub) {
+        const res = SN.aquaPopBubble(S, UI.emit);
+        if (res.ok) {
+          R.spawnAquaPop(x, y, `+${res.coins}🪙${res.star ? ' +' + res.star + '✦' : ''}`);
+          UI.renderAquaSide(); SN.markDirty && SN.markDirty();
+        }
+        return;
+      }
+      const fr = SN.aquaFeed(S, UI.emit);
+      if (fr.ok) { R.dropAquaFood(x, y); UI.renderAquaSide(); }
+    });
+    if (aside) aside.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-aact]'); if (!b) return;
+      if (b.dataset.aact === 'add') {
+        const r = SN.aquaAddFish(S, b.dataset.k, b.dataset.v, UI.emit);
+        UI.toast(r.ok ? `🐠 已将「${SN.FISH[b.dataset.k].name}」放进星光水族馆！` : r.error);
+      } else if (b.dataset.aact === 'rm') {
+        SN.aquaRemoveFish(S, +b.dataset.id);
+      }
+      UI.renderAquaSide(); SN.markDirty && SN.markDirty();
+    });
+
+    const mc = $('#merch-close-btn'), mb = $('#merch-body');
+    if (mc) mc.addEventListener('click', UI.closeMerch);
+    if (mb) mb.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mact]'); if (!b) return;
+      const a = b.dataset.mact, v = +b.dataset.v;
+      if (a === 'order') {
+        const r = SN.merchantFillOrder(S, v, UI.emit);
+        UI.toast(r.ok ? `📦 交货成功！+${r.coins} 金币 +${r.star} 星屑` : r.error, r.ok ? 'rare' : '');
+      } else if (a === 'deal') {
+        const r = SN.merchantBuyDeal(S, v, UI.emit);
+        UI.toast(r.ok ? `🏷️ 7 折抢购成功：${r.deal.label}！` : r.error, r.ok ? 'rare' : '');
+      } else if (a === 'event') {
+        const r = SN.merchantPickEvent(S, v, UI.emit);
+        UI.toast(r.ok ? `🍾 ${r.reply}` : r.error, r.ok ? 'rare' : '');
+      }
+      UI.renderMerch(); UI.dirty = true; SN.markDirty && SN.markDirty();
+    });
+
+    const ec = $('#mem-close-btn'), en = $('#mem-new-btn'), eg = $('#mem-grid');
+    if (ec) ec.addEventListener('click', UI.closeMemory);
+    if (en) en.addEventListener('click', () => UI.openMemory(UI.memDeck ? UI.memDeck.pairs : 6));
+    if (eg) eg.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-midx]'); if (!b || UI.memLock || !UI.memDeck || UI.memDeck.done) return;
+      const dk = UI.memDeck, card = dk.cards[+b.dataset.midx];
+      if (!card || card.open || card.matched) return;
+      card.open = true;
+      const opened = dk.cards.filter((c) => c.open && !c.matched);
+      if (opened.length === 2) {
+        dk.moves++;
+        const [a, c2] = opened;
+        if (a.key === c2.key) {
+          a.matched = c2.matched = true;
+          dk.matched++; dk.combo++; if (dk.combo > dk.maxCombo) dk.maxCombo = dk.combo;
+          if (SN.SFX && SN.SFX.playCombo) SN.SFX.playCombo(S, dk.combo);
+          if (dk.matched >= dk.pairs) {
+            dk.done = true;
+            const wr = SN.finishMemoryGame(S, dk.pairs, dk.moves, dk.maxCombo, UI.emit);
+            UI.toast(wr.gotBuff ? `🎉 翻翻乐通关！+${wr.coins}🪙 +${wr.star}✦，全农场鼓舞 ×1.12（10分）！` : `🎉 通关啦（${dk.moves} 步）！今日奖励已领完，明天再刷新～`, 'rare');
+            UI.dirty = true; SN.markDirty && SN.markDirty();
+          }
+        } else {
+          dk.combo = 0; UI.memLock = true;
+          setTimeout(() => { a.open = false; c2.open = false; UI.memLock = false; UI.renderMemory(); }, 620);
+        }
+      }
+      UI.renderMemory();
+    });
+  }
+
   // ------------------------------------------------------------ 每帧
   UI.frame = function (t) {
     UI.updateHud();
@@ -1547,6 +1819,8 @@
       R.drawRoom($('#room-cv'), S, UI);
       if (UI.roomDirty || (!UI.roomHolding && ((t * 1.2) | 0) !== UI._rlt)) { UI._rlt = (t * 1.2) | 0; UI.renderRoomPanel(); }
     }
+    if (UI.aquaOpen) R.drawAquarium($('#aqua-cv'), S);
+    if (UI.merchOpen && (t | 0) !== UI._mlt) { UI._mlt = t | 0; UI.renderMerch(); }
     // 团灵状态文字 & 探险倒计时轻量刷新
     if (S.settings.tab === 'dango' && !$('#panel').hidden && ((t * 2) | 0) !== UI._lt) {
       UI._lt = (t * 2) | 0;

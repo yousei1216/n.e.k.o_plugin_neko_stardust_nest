@@ -29,7 +29,7 @@
       const im = new Image();
       im.onload = () => res();
       im.onerror = () => { console.warn('missing sprite', k); res(); };
-      im.src = `assets/img/${k}.png?v=130`;
+      im.src = `assets/img/${k}.png?v=140`;
       IMGS[k] = im;
     })));
   };
@@ -113,45 +113,66 @@
     c.fillStyle = grd; c.fill();
     c.save(); c.clip();
 
-    // 斑驳的地表纹理 / 柔软雪丘
-    for (let i = 0; i < W / 6; i++) {
-      const x = rnd() * W, y = SN.GROUND_TOP - 6 + rnd() * (H - SN.GROUND_TOP + 6);
-      if (isSnow) {
-        c.fillStyle = rnd() < 0.55 ? 'rgba(255,255,255,0.58)' : 'rgba(130,174,226,0.16)';
-        c.beginPath(); c.ellipse(x, y, 16 + rnd() * 34, 4 + rnd() * 9, 0, 0, 6.3); c.fill();
-      } else {
-        c.fillStyle = rnd() < 0.5 ? (isNight ? 'rgba(210,245,255,0.08)' : 'rgba(255,255,210,0.16)') : 'rgba(30,95,65,0.12)';
-        c.beginPath(); c.ellipse(x, y, 10 + rnd() * 26, 3 + rnd() * 7, 0, 0, 6.3); c.fill();
+    // 优先使用无缝镜像平铺的手绘草地 / 飞雪贴图，质感彻底告别代码感！
+    const gTex = isSnow ? IMGS.ground_snow : IMGS.ground_grass;
+    if (gTex && gTex.complete && gTex.naturalWidth > 0) {
+      const gh = Math.max(180, H - SN.GROUND_TOP + 24);
+      const gw = Math.round(gh * (gTex.naturalWidth / gTex.naturalHeight));
+      const gy = SN.GROUND_TOP - 14;
+      for (let idx = 0, tx = 0; tx < W + gw; idx++, tx += gw) {
+        c.save();
+        if (idx % 2 === 1) { c.translate(tx + gw, gy); c.scale(-1, 1); c.drawImage(gTex, 0, 0, gw, gh); }
+        else c.drawImage(gTex, tx, gy, gw, gh);
+        c.restore();
       }
-    }
-    // 小草丛 / 雪地冰晶小雪丘
-    for (let i = 0; i < W / 14; i++) {
-      const x = rnd() * W, y = R.hillY(x) + 10 + rnd() * (H - SN.GROUND_TOP);
-      if (isSnow) {
-        if (rnd() < 0.45) {
-          c.strokeStyle = 'rgba(138,180,224,0.45)'; c.lineWidth = 1.5; c.lineCap = 'round';
-          c.beginPath(); c.arc(x, y, 6 + rnd() * 5, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
+      if (isRain) { c.fillStyle = 'rgba(42, 108, 128, 0.24)'; c.fillRect(0, gy, W, gh + 20); }
+      else if (env.weather === 'sakura') {
+        for (let i = 0; i < W / 42; i++) {
+          const px = rnd() * W, py = R.hillY(px) + 12 + rnd() * (H - SN.GROUND_TOP - 16);
+          c.save(); c.translate(px, py); c.rotate(rnd() * 6.3);
+          c.fillStyle = rnd() < 0.5 ? 'rgba(255,196,222,0.85)' : 'rgba(255,228,240,0.85)';
+          c.beginPath(); c.ellipse(0, 0, 3.6, 1.9, 0, 0, 6.3); c.fill(); c.restore();
         }
-      } else {
-        c.strokeStyle = isNight ? 'rgba(34,82,72,0.55)' : 'rgba(60,140,80,0.55)'; c.lineWidth = 1.6; c.lineCap = 'round';
-        c.beginPath();
-        c.moveTo(x - 3, y); c.lineTo(x - 4.5, y - 5);
-        c.moveTo(x, y); c.lineTo(x, y - 7);
-        c.moveTo(x + 3, y); c.lineTo(x + 4.5, y - 5);
-        c.stroke();
       }
-    }
-    // 小花 / 雪地小闪星 / 樱瓣落英
-    const cols = isSnow ? ['#ffffff', '#dff2ff', '#ffe8f4'] : env.weather === 'sakura' ? ['#ffc4dc', '#ffe2ee', '#ffffff', '#ffd0e6'] : ['#ffd6e0', '#ffffff', '#fff2a8', '#d9ecff'];
-    for (let i = 0; i < W / 60; i++) {
-      const x = rnd() * W, y = R.hillY(x) + 18 + rnd() * (H - SN.GROUND_TOP - 24);
-      if (isSnow) {
-        c.fillStyle = cols[(rnd() * cols.length) | 0];
-        c.beginPath(); c.arc(x, y, 2.2, 0, 6.3); c.fill();
-      } else {
-        c.fillStyle = cols[(rnd() * cols.length) | 0];
-        for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + Math.cos(k * 1.256) * 3, y + Math.sin(k * 1.256) * 3, 2.1, 0, 6.3); c.fill(); }
-        c.fillStyle = '#ffcf5a'; c.beginPath(); c.arc(x, y, 1.8, 0, 6.3); c.fill();
+    } else {
+      // 斑驳的地表纹理 / 柔软雪丘（手绘贴图未就绪时的矢量兜底）
+      for (let i = 0; i < W / 6; i++) {
+        const x = rnd() * W, y = SN.GROUND_TOP - 6 + rnd() * (H - SN.GROUND_TOP + 6);
+        if (isSnow) {
+          c.fillStyle = rnd() < 0.55 ? 'rgba(255,255,255,0.58)' : 'rgba(130,174,226,0.16)';
+          c.beginPath(); c.ellipse(x, y, 16 + rnd() * 34, 4 + rnd() * 9, 0, 0, 6.3); c.fill();
+        } else {
+          c.fillStyle = rnd() < 0.5 ? (isNight ? 'rgba(210,245,255,0.08)' : 'rgba(255,255,210,0.16)') : 'rgba(30,95,65,0.12)';
+          c.beginPath(); c.ellipse(x, y, 10 + rnd() * 26, 3 + rnd() * 7, 0, 0, 6.3); c.fill();
+        }
+      }
+      for (let i = 0; i < W / 14; i++) {
+        const x = rnd() * W, y = R.hillY(x) + 10 + rnd() * (H - SN.GROUND_TOP);
+        if (isSnow) {
+          if (rnd() < 0.45) {
+            c.strokeStyle = 'rgba(138,180,224,0.45)'; c.lineWidth = 1.5; c.lineCap = 'round';
+            c.beginPath(); c.arc(x, y, 6 + rnd() * 5, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
+          }
+        } else {
+          c.strokeStyle = isNight ? 'rgba(34,82,72,0.55)' : 'rgba(60,140,80,0.55)'; c.lineWidth = 1.6; c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(x - 3, y); c.lineTo(x - 4.5, y - 5);
+          c.moveTo(x, y); c.lineTo(x, y - 7);
+          c.moveTo(x + 3, y); c.lineTo(x + 4.5, y - 5);
+          c.stroke();
+        }
+      }
+      const cols = isSnow ? ['#ffffff', '#dff2ff', '#ffe8f4'] : env.weather === 'sakura' ? ['#ffc4dc', '#ffe2ee', '#ffffff', '#ffd0e6'] : ['#ffd6e0', '#ffffff', '#fff2a8', '#d9ecff'];
+      for (let i = 0; i < W / 60; i++) {
+        const x = rnd() * W, y = R.hillY(x) + 18 + rnd() * (H - SN.GROUND_TOP - 24);
+        if (isSnow) {
+          c.fillStyle = cols[(rnd() * cols.length) | 0];
+          c.beginPath(); c.arc(x, y, 2.2, 0, 6.3); c.fill();
+        } else {
+          c.fillStyle = cols[(rnd() * cols.length) | 0];
+          for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + Math.cos(k * 1.256) * 3, y + Math.sin(k * 1.256) * 3, 2.1, 0, 6.3); c.fill(); }
+          c.fillStyle = '#ffcf5a'; c.beginPath(); c.arc(x, y, 1.8, 0, 6.3); c.fill();
+        }
       }
     }
     // 雨天专属：地面反光小水坑（记录位置，让雨滴落进去荡起真实波纹！）
@@ -445,6 +466,19 @@
     return { x, y };
   };
 
+  /** 星海旅商猫小货车来访时的草地坐标与点击判定 */
+  R.merchantPos = function (S) {
+    const WW = (S && S.view) ? S.view.w : (R.VW || 1200);
+    const WH = (S && S.view) ? S.view.h : (R.VH || 300);
+    const xMax = Math.max(300, WW - SN.TAB_W - 380);
+    return { x: Math.max(240, Math.min(xMax, Math.round((WW - SN.TAB_W) * 0.72))), y: Math.max(SN.GROUND_TOP + 54, Math.min(WH - 14, SN.GROUND_TOP + 82)) };
+  };
+  R.hitMerchant = function (S, wx, wy) {
+    if (!S || !SN.merchantActive || !SN.merchantActive(S)) return false;
+    const mp = R.merchantPos(S);
+    return Math.abs(wx - mp.x) <= 52 && wy >= mp.y - 84 && wy <= mp.y + 8;
+  };
+
   /** 检测鼠标是否点中天空中的探险热气球 */
   R.hitBalloon = function (S, wx, wy) {
     if (!S || !S.expedition) return false;
@@ -613,16 +647,43 @@
       const bad = UI.dragBad && UI.dragBad.id === it.id;
       spr(SN.spriteKey(it), it.x, it.y, { alpha: bad ? 0.55 : 1 });
       if (curEnv.weather === 'snow') {
-        // 飞雪时给田框边缘轻轻盖上一层可爱薄雪边
+        // 飞雪时给田框四角与上沿铺上蓬松波浪状奶油积雪堆（自然贴合不生硬！）
         ctx.save();
-        ctx.fillStyle = 'rgba(248, 253, 255, 0.72)';
-        rr(ctx, it.x - 38, it.y - 54, 76, 6, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(250, 253, 255, 0.86)';
+        for (const [dx, dy, rx, ry] of [[-28, -51, 13, 4.5], [-10, -53, 14, 4.2], [11, -52, 13, 4.4], [28, -51, 12, 4.3]]) {
+          ctx.beginPath(); ctx.ellipse(it.x + dx, it.y + dy, rx, ry, 0, 0, 6.3); ctx.fill();
+        }
         ctx.restore();
       }
       if (UI.hoverPlot === it.id && !UI.building) {
         const r = R.itemRect(it);
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
         rr(ctx, r.x0 + 6, r.y0 + 6, r.x1 - r.x0 - 12, r.y1 - r.y0 - 10, 10); ctx.stroke(); ctx.restore();
+      }
+    }
+
+    // 🌱 邻田星光杂交共鸣连线：当相邻两块田种着配方作物时，亮起梦幻粉金星光连线！
+    if (SN.allHybridLinks) {
+      const links = SN.allHybridLinks(S);
+      if (links.length) {
+        ctx.save();
+        for (const lk of links) {
+          const ax = lk.a.x, ay = lk.a.y - 24, bx = lk.b.x, by = lk.b.y - 24;
+          const mx = (ax + bx) / 2, my = (ay + by) / 2 - 18;
+          const glowA = 0.34 + 0.22 * Math.sin(t * 3.4);
+          ctx.setLineDash([]);
+          ctx.strokeStyle = `rgba(255, 240, 175, ${glowA})`;
+          ctx.lineWidth = 6.5;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 132, 206, ${0.78 + 0.2 * Math.sin(t * 3.4)})`;
+          ctx.lineWidth = 2.8; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -t * 20;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
+          const u = (t * 0.48) % 1, iu = 1 - u;
+          const sx = iu * iu * ax + 2 * iu * u * mx + u * u * bx;
+          const sy = iu * iu * ay + 2 * iu * u * my + u * u * by;
+          spr('icon_sparkle', sx, sy + 6, { s: 0.36, alpha: 0.95 });
+        }
+        ctx.restore();
       }
     }
 
@@ -686,6 +747,25 @@
       } });
     }
     for (const d of S.dangos) if (!d.inHouse) up.push({ y: d.y, f: () => drawDango(d, t) });
+    if (SN.merchantActive && SN.merchantActive(S)) {
+      const mp = R.merchantPos(S);
+      up.push({
+        y: mp.y,
+        f: () => {
+          const bob = Math.sin(t * 2.2) * 1.5;
+          ctx.save();
+          const lg = ctx.createRadialGradient(mp.x, mp.y - 36, 4, mp.x, mp.y - 36, 54);
+          lg.addColorStop(0, 'rgba(255,232,165,0.48)'); lg.addColorStop(1, 'rgba(255,232,165,0)');
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(mp.x, mp.y - 36, 54, 0, 6.3); ctx.fill();
+          ctx.restore();
+          const mk = IMGS.decor_merchant_cart ? 'decor_merchant_cart' : 'decor_dessert_cart';
+          spr(mk, mp.x, mp.y + bob);
+          if (!(S.settings && S.settings.zen)) {
+            pill('🛒 旅商猫来访！', mp.x, mp.y - 90 + Math.sin(t * 3) * 2, { size: 11, bg: '#fff3cf' });
+          }
+        },
+      });
+    }
     if (UI.ghost) { const gi = UI.ghost; up.push({ y: gi.y + 0.5, f: () => drawGhost(gi) }); }
     up.sort((a, b) => a.y - b.y);
     for (const u of up) u.f();
@@ -835,18 +915,22 @@
     gr.addColorStop(1, 'rgba(255, 220, 140, 0)');
     ctx.strokeStyle = gr; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(st.x, st.y); ctx.lineTo(tx, ty); ctx.stroke();
-    // 可点击的实体亮星核心（alpha 接近 1，确保鼠标可直接点中！）
-    ctx.globalAlpha = Math.max(0.82, fade);
-    ctx.translate(st.x, st.y);
-    ctx.rotate(t * 2.4);
-    ctx.fillStyle = '#fff3a1'; ctx.strokeStyle = NAVY; ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const r = i % 2 === 0 ? 11 : 4.6, ang = (i * Math.PI) / 4;
-      if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
-      else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+    // 可点击的实体亮星核心（优先使用手绘星星贴图！）
+    ctx.globalAlpha = Math.max(0.85, fade);
+    if (IMGS.prop_star && G.ATLAS.prop_star) {
+      spr('prop_star', st.x, st.y, { s: 0.9, rot: t * 2.2, alpha: Math.max(0.85, fade) });
+    } else {
+      ctx.translate(st.x, st.y);
+      ctx.rotate(t * 2.4);
+      ctx.fillStyle = '#fff3a1'; ctx.strokeStyle = NAVY; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? 11 : 4.6, ang = (i * Math.PI) / 4;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     }
-    ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 
@@ -930,10 +1014,17 @@
     const ctx = R.ctx, fs = it.fs, C = pondCenter(it);
     const dg = typeof fs.by === 'number' ? S.dangos.find((d) => d.id === fs.by) : null;
     const player = !dg;
-    // 鱼竿：团灵手里一根小棍；玩家抛竿则立在池塘左边
+    // 鱼竿：优先绘制手绘星星竹鱼竿，缺失时回退简约竹竿
     let tipX, tipY;
-    if (dg) { tipX = dg.x + 20; tipY = dg.y - 38; ctx.save(); ctx.strokeStyle = '#8c6a4a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(dg.x + 4, dg.y - 18); ctx.lineTo(tipX, tipY); ctx.stroke(); ctx.restore(); }
-    else { tipX = it.x - 40; tipY = it.y - 40; ctx.save(); ctx.strokeStyle = '#8c6a4a'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(it.x - 52, it.y - 4); ctx.lineTo(tipX, tipY); ctx.stroke(); ctx.restore(); }
+    if (dg) {
+      tipX = dg.x + 22; tipY = dg.y - 42;
+      if (IMGS.prop_rod && G.ATLAS.prop_rod) spr('prop_rod', dg.x + 12, dg.y - 26, { s: 0.72, rot: Math.sin(t * 2.5) * 0.04 });
+      else { ctx.save(); ctx.strokeStyle = '#8c6a4a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(dg.x + 4, dg.y - 18); ctx.lineTo(tipX, tipY); ctx.stroke(); ctx.restore(); }
+    } else {
+      tipX = it.x - 36; tipY = it.y - 44;
+      if (IMGS.prop_rod && G.ATLAS.prop_rod) spr('prop_rod', it.x - 46, it.y - 24, { s: 0.85, rot: Math.sin(t * 2.1) * 0.03 });
+      else { ctx.save(); ctx.strokeStyle = '#8c6a4a'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(it.x - 52, it.y - 4); ctx.lineTo(tipX, tipY); ctx.stroke(); ctx.restore(); }
+    }
     const near = (dg ? fs.dur - fs.t : (fs.st === 'bite' ? 0 : 99)) < 1.8;      // 快上钩了
     const biting = player ? fs.st === 'bite' : near;
     const dip = biting ? 5 + Math.sin(t * 25) * 2 : Math.sin(t * 2.4 + it.id) * 1.2;
@@ -1334,14 +1425,19 @@
         y: sortY, ord: 1,
         f: () => {
           drawDango(d, t, ctx, d.rx, d.ry, true);
-          // 睡在双人床上时给小肚子盖上一条柔柔的小被角，超级治愈！
+          // 睡在双人床上时给小肚子盖上手绘荷叶边小被子，告别代码方块感！
           if (seatF && seatF.isBed && d.rSt === 'nap') {
-            ctx.save();
-            ctx.fillStyle = seatIt.k === 'candy_bed' ? 'rgba(255, 206, 226, 0.9)' : seatIt.k === 'bed_canopy' ? 'rgba(248, 206, 232, 0.86)' : seatIt.k === 'mush_bed' ? 'rgba(255, 224, 186, 0.9)' : 'rgba(176, 218, 250, 0.86)';
-            ctx.strokeStyle = NAVY; ctx.lineWidth = 1.6;
-            rr(ctx, d.rx - 18, d.ry - 14, 36, 15, 7);
-            ctx.fill(); ctx.stroke();
-            ctx.restore();
+            const qKey = seatIt.k === 'candy_bed' ? 'quilt_candy' : seatIt.k === 'bed_canopy' ? 'quilt_canopy' : seatIt.k === 'mush_bed' ? 'quilt_mush' : 'quilt_cloud';
+            if (IMGS[qKey] && G.ATLAS[qKey]) {
+              spr(qKey, d.rx, d.ry - 4 + Math.sin(t * 2.1 + d.id) * 0.6, { s: 0.94 });
+            } else {
+              ctx.save();
+              ctx.fillStyle = seatIt.k === 'candy_bed' ? 'rgba(255, 206, 226, 0.9)' : seatIt.k === 'bed_canopy' ? 'rgba(248, 206, 232, 0.86)' : seatIt.k === 'mush_bed' ? 'rgba(255, 224, 186, 0.9)' : 'rgba(176, 218, 250, 0.86)';
+              ctx.strokeStyle = NAVY; ctx.lineWidth = 1.6;
+              rr(ctx, d.rx - 18, d.ry - 14, 36, 15, 7);
+              ctx.fill(); ctx.stroke();
+              ctx.restore();
+            }
           }
         },
       });
@@ -1373,6 +1469,135 @@
     rr(ctx, r.x0 - 2, r.y0 - 2, r.x1 - r.x0 + 4, r.y1 - r.y0 + 4, 8); ctx.stroke();
     ctx.restore();
   }
+
+  // ------------------------------------------------------------ 🐠 活体星光生态水族馆渲染
+  R.aquaSwimmers = new Map();
+  R.aquaFood = [];
+  R.aquaBubbles = [];
+  R.aquaFx = [];
+
+  R.dropAquaFood = function (x, y) {
+    for (let i = 0; i < 4; i++) {
+      R.aquaFood.push({ x: x + (Math.random() * 24 - 12), y: Math.max(18, y + (Math.random() * 10 - 5)), vy: 14 + Math.random() * 8, ttl: 8, t: 0 });
+    }
+  };
+  R.spawnAquaPop = function (x, y, text) {
+    for (let i = 0; i < 10; i++) R.aquaFx.push({ k: 'spark', x: x + (Math.random() * 26 - 13), y: y + (Math.random() * 22 - 11), vx: (Math.random() - 0.5) * 60, vy: -20 - Math.random() * 40, ttl: 0.9, t: 0, s: 0.18 });
+    if (text) R.aquaFx.push({ k: 'text', x, y: y - 10, vy: -20, ttl: 1.5, t: 0, text, bg: '#fff5cf' });
+  };
+  R.hitAquaBubble = function (x, y) {
+    for (let i = R.aquaBubbles.length - 1; i >= 0; i--) {
+      const b = R.aquaBubbles[i];
+      if (Math.hypot(x - b.x, y - b.y) <= b.r + 8) { R.aquaBubbles.splice(i, 1); return b; }
+    }
+    return null;
+  };
+
+  R.drawAquarium = function (cv, S) {
+    if (!cv || !S) return;
+    const W = 384, H = 214, dpr = Math.max(1, G.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    const ctx = cv.getContext('2d'), t = R.t, dt = 1 / 60;
+    const prevCtx = R.ctx; R.ctx = ctx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. 手绘海底星光背景（带柔和阳光水波光柱）
+    const bg = IMGS.aquarium_bg;
+    if (bg && bg.complete && bg.naturalWidth > 0) ctx.drawImage(bg, 0, 0, W, H);
+    else {
+      const gr = ctx.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, '#9eeeff'); gr.addColorStop(0.65, '#5caae8'); gr.addColorStop(1, '#3e7cc2');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#f6dfb8'; ctx.fillRect(0, H - 36, W, 36);
+    }
+    // 动态水波斜光柱
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      const rx = 50 + i * 95 + Math.sin(t * 0.7 + i) * 14;
+      const g = ctx.createLinearGradient(rx, 0, rx + 26, H * 0.78);
+      g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(rx - 14, 0); ctx.lineTo(rx + 20, 0); ctx.lineTo(rx + 46, H * 0.78); ctx.lineTo(rx - 2, H * 0.78); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. 更新并绘制鱼粮
+    for (let i = R.aquaFood.length - 1; i >= 0; i--) {
+      const f = R.aquaFood[i];
+      f.t += dt; f.y = Math.min(H - 22, f.y + f.vy * dt);
+      if (f.t >= f.ttl) { R.aquaFood.splice(i, 1); continue; }
+      ctx.save(); ctx.fillStyle = '#ffe082'; ctx.strokeStyle = '#9c6820'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(f.x, f.y, 3.2, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+
+    // 3. 活体游动小鱼（支持异色/硕大/炫彩变体渲染 + 自动游向鱼粮！）
+    const fishList = (S.aquarium && Array.isArray(S.aquarium.fish)) ? S.aquarium.fish : [];
+    const aliveIds = new Set(fishList.map((f) => f.id));
+    for (const id of Array.from(R.aquaSwimmers.keys())) if (!aliveIds.has(id)) R.aquaSwimmers.delete(id);
+    for (const f of fishList) {
+      let sw = R.aquaSwimmers.get(f.id);
+      if (!sw) {
+        sw = { x: 54 + Math.random() * (W - 108), y: 42 + Math.random() * (H - 96), vx: (Math.random() < 0.5 ? 1 : -1) * (18 + Math.random() * 16), vy: 0, ph: Math.random() * 6.3, dir: 1 };
+        R.aquaSwimmers.set(f.id, sw);
+      }
+      sw.ph += dt * 3.0;
+      if (R.aquaFood.length) {
+        const tgt = R.aquaFood[0];
+        const dx = tgt.x - sw.x, dy = tgt.y - sw.y, dd = Math.hypot(dx, dy);
+        if (dd < 14) R.aquaFood.shift();
+        else { sw.vx += ((dx / dd) * 48 - sw.vx) * dt * 2.5; sw.vy += ((dy / dd) * 34 - sw.vy) * dt * 2.5; }
+      } else {
+        sw.vy += (Math.sin(sw.ph * 0.6) * 8 - sw.vy) * dt * 1.6;
+        if (Math.abs(sw.vx) < 12) sw.vx = (sw.vx >= 0 ? 1 : -1) * 18;
+      }
+      sw.x += sw.vx * dt; sw.y += sw.vy * dt;
+      if (sw.x < 34) { sw.x = 34; sw.vx = Math.abs(sw.vx); }
+      else if (sw.x > W - 34) { sw.x = W - 34; sw.vx = -Math.abs(sw.vx); }
+      if (sw.y < 30) { sw.y = 30; sw.vy = Math.abs(sw.vy); }
+      else if (sw.y > H - 40) { sw.y = H - 40; sw.vy = -Math.abs(sw.vy); }
+      sw.dir = sw.vx >= 0 ? 1 : -1;
+
+      const def = SN.FISH[f.k];
+      if (!def) continue;
+      const sc = (def.rarity === 'UR' ? 0.92 : 0.78) * (f.variant === 'giant' ? 1.24 : 1);
+      const filt = f.variant === 'shiny' ? 'hue-rotate(150deg) saturate(1.35)' : f.variant === 'prism' ? `hue-rotate(${(t * 95) % 360}deg) saturate(1.55)` : undefined;
+      spr(def.ico, sw.x, sw.y + Math.sin(sw.ph) * 2.5, { sx: -sw.dir * sc, sy: sc, rot: Math.sin(sw.ph * 1.4) * 0.07, filter: filt });
+    }
+
+    // 4. 漂浮可点击星光泡泡（与 S.aquarium.bubbles 数量同步！）
+    const wantB = (S.aquarium && S.aquarium.bubbles) || 0;
+    while (R.aquaBubbles.length < wantB) {
+      R.aquaBubbles.push({ x: 46 + Math.random() * (W - 92), y: H - 46 - Math.random() * 75, r: 12 + Math.random() * 3, ph: Math.random() * 6.3 });
+    }
+    if (R.aquaBubbles.length > wantB) R.aquaBubbles.length = wantB;
+    for (const b of R.aquaBubbles) {
+      b.ph += dt * 2.4;
+      b.y = Math.max(30, b.y - 4.5 * dt);
+      if (b.y <= 32) b.y = H - 48;
+      const bx = b.x + Math.sin(b.ph) * 5;
+      ctx.save();
+      const gr = ctx.createRadialGradient(bx - 3, b.y - 3, 2, bx, b.y, b.r);
+      gr.addColorStop(0, 'rgba(255,255,255,0.92)');
+      gr.addColorStop(0.55, 'rgba(215,245,255,0.58)');
+      gr.addColorStop(1, 'rgba(255,212,248,0.72)');
+      ctx.fillStyle = gr; ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(bx, b.y, b.r, 0, 6.3); ctx.fill(); ctx.stroke();
+      spr('icon_sparkle', bx, b.y + 4, { s: 0.25, alpha: 0.9 });
+      ctx.restore();
+    }
+
+    if (!fishList.length) pill('点右侧「放养」把钓到的奇幻小鱼放进星光水族馆吧！', W / 2, H / 2, { size: 11.5, bg: 'rgba(255,255,255,0.92)' });
+    for (let i = R.aquaFx.length - 1; i >= 0; i--) {
+      const fx = R.aquaFx[i]; fx.t += dt;
+      if (fx.t >= fx.ttl) { R.aquaFx.splice(i, 1); continue; }
+      if (fx.vx) fx.x += fx.vx * dt;
+      if (fx.vy) fx.y += fx.vy * dt;
+      drawFx(fx);
+    }
+    R.ctx = prevCtx;
+  };
 
   function drawGhost(g) {
     const ok = g.ok !== false;

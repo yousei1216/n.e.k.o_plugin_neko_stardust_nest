@@ -47,6 +47,8 @@
     ui:      [[659.3, 0, 0.10, 0.028]],
   };
 
+  const COMBO_NOTES = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5];
+
   SN.SFX = {
     play(S, kind, force) {
       if (!force && (!S || !S.settings || !S.settings.sfx)) return false;
@@ -57,6 +59,16 @@
       if (!c) return false;
       const notes = PATTERNS[kind] || PATTERNS.chime;
       for (const [f, d, dur, v] of notes) bell(c, f, d, dur, v, 'sine');
+      return true;
+    },
+    playCombo(S, step) {
+      if (!S || !S.settings || !S.settings.sfx) return false;
+      const c = ensure();
+      if (!c) return false;
+      const idx = Math.max(0, Math.min(COMBO_NOTES.length - 1, (step || 1) - 1));
+      const f = COMBO_NOTES[idx];
+      bell(c, f, 0, 0.24, 0.055, 'sine');
+      bell(c, f * 1.25, 0.06, 0.28, 0.04, 'sine');
       return true;
     },
   };

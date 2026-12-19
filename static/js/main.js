@@ -31,11 +31,15 @@
       UI.toast(e.isNew ? `✨ 终极奇迹！解锁 UR 猫娘手办「${e.fig.name}」！` : `✨ 抽到 UR「${e.fig.name}」，转化 +${e.refundStar} 星屑`, 'rare');
     } else if (e.type === 'tv_reward') {
       UI.toast(`🍿 和团灵一起看片奖励：+${e.stardust} 星屑、+${e.coins} 金币！`, 'rare');
+    } else if (e.type === 'hybrid_unlock' && e.hybrid) {
+      UI.toast(`🌱 发现新星光杂交配方【${e.hybrid.name}】！对应 UR 奇迹概率 ×5！`, 'rare');
+    } else if (e.type === 'merchant_arrive') {
+      UI.toast('🛒 星海旅商猫开着小货车来串门啦！点货车或左上角 🛒 逛逛～', 'rare');
     } else if (e.type === 'broke') {
       const d = nearest(e.plot);
       if (d) { d.emo = 'sad'; d.emoT = 3; }
     }
-    if (e.type === 'harvest' || e.type === 'catch' || e.type === 'catch_bug' || e.type === 'exp_claim') {
+    if (e.type === 'harvest' || e.type === 'catch' || e.type === 'catch_bug' || e.type === 'exp_claim' || e.type === 'hybrid_unlock') {
       UI.dirty = UI.dirty || S.settings.tab === 'codex';
     }
     if (SN.SFX) {
@@ -43,9 +47,13 @@
       else if (e.type === 'harvest') SN.SFX.play(S, e.variant !== 'normal' ? 'rare' : 'harvest');
       else if (e.type === 'catch') SN.SFX.play(S, e.isUr ? 'ur' : e.variant !== 'normal' ? 'rare' : 'harvest');
       else if (e.type === 'catch_bug') SN.SFX.play(S, e.def && e.def.rarity === 'UR' ? 'ur' : 'bug');
-      else if (e.type === 'ur_crop' || e.type === 'gacha_figurine') SN.SFX.play(S, 'ur');
+      else if (e.type === 'ur_crop' || e.type === 'gacha_figurine' || e.type === 'hybrid_unlock') SN.SFX.play(S, 'ur');
       else if (e.type === 'gacha_luxury' && (e.rarity === 'SSR' || e.rarity === 'UR')) SN.SFX.play(S, 'ur');
       else if (e.type === 'gacha_dango' && e.rarity === 'SSR') SN.SFX.play(S, 'ur');
+      else if (e.type === 'aqua_bubble') SN.SFX.play(S, 'splash');
+      else if (e.type === 'aqua_feed' || e.type === 'merchant_deal') SN.SFX.play(S, 'soft');
+      else if (e.type === 'merchant_order' || e.type === 'memory_win') SN.SFX.play(S, 'rare');
+      else if (e.type === 'merchant_arrive' || e.type === 'merchant_event') SN.SFX.play(S, 'chime');
       else if (e.type === 'poke_decor') SN.SFX.play(S, e.sfx || 'chime');
       else if (e.type === 'poke_room_furn') SN.SFX.play(S, e.sfx || 'soft');
       else if (e.type === 'wish' || e.type === 'exp_claim' || e.type === 'poke_figurine') SN.SFX.play(S, 'chime');

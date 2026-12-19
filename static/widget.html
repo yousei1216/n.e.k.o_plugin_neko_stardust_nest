@@ -137,15 +137,15 @@
   .hdelta.star { background: var(--rare-bg); color: #a82280; }
   #hud span { display: inline-flex; align-items: center; }
   #hud b { font-weight: 800; }
-  #hud-room, #hud-tv, #hud-exp, #hud-daily, #hud-env, #hud-zen { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--bd);
+  #hud-room, #hud-tv, #hud-exp, #hud-daily, #hud-aqua, #hud-merch, #hud-env, #hud-zen { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--bd);
               background: var(--tab-bg); color: var(--txt); display: flex; align-items: center; justify-content: center;
               cursor: pointer; pointer-events: auto; box-shadow: 0 3px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.65);
               transition: transform .18s cubic-bezier(.34,1.56,.64,1), border-color .15s, background .18s; padding: 0; font-size: 15px; line-height: 1; }
-  #hud-room:hover, #hud-tv:hover, #hud-exp:hover, #hud-daily:hover, #hud-env:hover, #hud-zen:hover { transform: translateY(-2px) scale(1.07); border-color: var(--accent-bd); }
-  #hud-room:active, #hud-tv:active, #hud-exp:active, #hud-daily:active, #hud-env:active, #hud-zen:active { transform: scale(.92); }
-  #hud-tv.on, #hud-exp.on, #hud-daily.on, #hud-zen.on { background: var(--accent-bg); color: var(--accent-txt); border-color: var(--accent-bd); }
+  #hud-room:hover, #hud-tv:hover, #hud-exp:hover, #hud-daily:hover, #hud-aqua:hover, #hud-merch:hover, #hud-env:hover, #hud-zen:hover { transform: translateY(-2px) scale(1.07); border-color: var(--accent-bd); }
+  #hud-room:active, #hud-tv:active, #hud-exp:active, #hud-daily:active, #hud-aqua:active, #hud-merch:active, #hud-env:active, #hud-zen:active { transform: scale(.92); }
+  #hud-tv.on, #hud-exp.on, #hud-daily.on, #hud-aqua.on, #hud-merch.on, #hud-zen.on { background: var(--accent-bg); color: var(--accent-txt); border-color: var(--accent-bd); }
   #hud-room svg, #hud-tv svg, #hud-zen svg { width: 17px; height: 17px; }
-  #hud-exp .rbadge, #hud-daily .rbadge { position: absolute; right: -4px; top: -4px; min-width: 15px; height: 15px; padding: 0 3px;
+  #hud-exp .rbadge, #hud-daily .rbadge, #hud-aqua .rbadge, #hud-merch .rbadge { position: absolute; right: -4px; top: -4px; min-width: 15px; height: 15px; padding: 0 3px;
                      border-radius: 999px; background: linear-gradient(135deg,#ff9848,#ff5a88); color: #fff;
                      font-size: 9.5px; font-weight: 800; line-height: 15px; text-align: center; border: 1.5px solid #fff; }
   #zen-exit { position: absolute; left: 10px; top: 10px; transform: scale(var(--s)); transform-origin: top left;
@@ -397,9 +397,44 @@
   #room-stage { position: relative; width: 346px; padding: 5px 0 5px 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   #room-cv { width: 340px; height: 208px; border: 2.2px solid var(--bd); border-radius: 15px; display: block; background: #edf7ff;
              box-shadow: 0 3px 0 var(--shadow), inset 0 0 0 1px rgba(255,255,255,0.4); }
-  #room-tip { position: absolute; left: 14px; bottom: 11px; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800;
-              background: rgba(255,255,255,0.78); color: #3a4a6b; border: 1.2px solid rgba(98,172,230,0.55); pointer-events: none;
+  #room-tip { position: absolute; left: 14px; top: 10px; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800;
+              background: rgba(255,255,255,0.82); color: #3a4a6b; border: 1.2px solid rgba(98,172,230,0.55); pointer-events: none;
               backdrop-filter: blur(4px); }
+  /* ================= 🐠 星光水族馆 / 🛒 星海旅商猫 / 🃏 图鉴翻翻乐 绘本弹窗 ================= */
+  .cmodal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--rs, var(--s)));
+            background: var(--panel-bg); border: 2.4px solid var(--bd); border-radius: 22px;
+            box-shadow: 0 7px 0 var(--shadow), 0 14px 30px var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.65);
+            display: flex; flex-direction: column; overflow: hidden; z-index: 11; color: var(--txt);
+            animation: roomIn .22s cubic-bezier(.34,1.56,.64,1); }
+  .cm-hd { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--hd-bg);
+           border-bottom: 2px solid var(--bd-soft); flex-shrink: 0; }
+  .cm-hd b { font-size: 13.5px; } .cm-hd .cm-st { flex: 1; font-size: 11px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cm-x { width: 24px; height: 24px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+          background: var(--accent-bg); color: var(--accent-txt); border: 1.6px solid var(--accent-bd); cursor: pointer; font-weight: 800; }
+  #aqua-modal { width: 640px; height: 266px; }
+  #aqua-body { display: flex; flex: 1; min-height: 0; }
+  #aqua-stage { position: relative; width: 392px; padding: 6px 0 6px 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #aqua-cv { width: 384px; height: 214px; border: 2.2px solid var(--bd); border-radius: 15px; display: block; background: #6cb8ed; cursor: pointer;
+             box-shadow: 0 3px 0 var(--shadow); }
+  #aqua-tip { position: absolute; left: 14px; top: 12px; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800;
+              background: rgba(255,255,255,0.82); color: #2b4c70; border: 1.2px solid rgba(98,172,230,0.55); pointer-events: none; }
+  #aqua-side { flex: 1; min-width: 0; border-left: 2px solid var(--bd-soft); padding: 6px 8px; overflow-y: auto; }
+  #aqua-side::-webkit-scrollbar { width: 5px; } #aqua-side::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 999px; }
+  #merch-modal { width: 560px; height: 268px; }
+  #merch-body { flex: 1; overflow-y: auto; padding: 8px 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+  #merch-body::-webkit-scrollbar { width: 5px; } #merch-body::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 999px; }
+  .mbox { background: var(--card-bg); border: 1.8px solid var(--bd-soft); border-radius: 14px; padding: 7px 9px; box-shadow: 0 2px 0 var(--shadow); }
+  .mbox.full { grid-column: span 2; background: var(--ssr-bg); border-color: var(--accent-bd); }
+  #mem-modal { width: 420px; height: 268px; }
+  #mem-body { flex: 1; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  #mem-grid { flex: 1; display: grid; gap: 6px; }
+  .mcard { position: relative; border: 2px solid var(--bd); border-radius: 13px; background: var(--accent-bg); color: var(--accent-txt);
+           cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800;
+           box-shadow: 0 2.5px 0 var(--shadow); transition: transform .18s cubic-bezier(.34,1.56,.64,1), background .18s; padding: 2px; }
+  .mcard:hover { transform: translateY(-2px) scale(1.03); }
+  .mcard.open, .mcard.hit { background: var(--card-bg); color: var(--txt); border-color: var(--accent-bd); }
+  .mcard.hit { background: var(--rare-bg); border-color: #e69e38; opacity: .88; cursor: default; }
+  .mcard img { width: 32px; height: 32px; object-fit: contain; animation: pop .2s ease-out; }
   #room-side { flex: 1; min-width: 0; border-left: 2px solid var(--bd-soft); background: var(--panel-bg); display: flex; flex-direction: column; }
   #room-tabs { padding: 6px 7px 0; flex-shrink: 0; }
   #room-pane { flex: 1; overflow-y: auto; padding: 5px 7px 8px; }
@@ -428,6 +463,8 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 5 3.5 9.5 5.5"/><path d="M17 7 19 3.5 14.5 5.5"/><rect x="3" y="6.5" width="18" height="13" rx="3.5"/><polygon points="10.5,10.2 15.5,13 10.5,15.8" fill="currentColor" stroke="none"/></svg>
   </button>
   <button id="hud-exp" class="solid" title="星海热气球探险（定时挂机收宝 + 收集 8 件秘境珍宝）">🎈<span class="rbadge" id="hud-exp-n" hidden>!</span></button>
+  <button id="hud-aqua" class="solid" title="星光水族馆（放养钓到的奇幻水产、喂食点泡泡收收益！）">🐠<span class="rbadge" id="hud-aqua-n" hidden>0</span></button>
+  <button id="hud-merch" class="solid" title="星海旅商猫（定时来访 · 高价特需订单、7折特惠与奇遇！）">🛒<span class="rbadge" id="hud-merch-n" hidden>!</span></button>
   <button id="hud-daily" class="solid" title="来访小礼、今日 3 件小事与荣誉里程碑">🎁<span class="rbadge" id="hud-daily-n" hidden>1</span></button>
   <button id="hud-env" class="solid" title="快捷切换天气（自动 / 飞雪 / 小雨 / 樱风 / 晴朗）">🌤️</button>
   <button id="hud-zen" class="solid" title="专注 / 安静模式（一键极简挂机，只留治愈风景）">
@@ -486,17 +523,48 @@
     </div>
   </div>
 </div>
+<div id="aqua-modal" class="cmodal solid" hidden>
+  <div class="cm-hd">
+    <b>🐠 星光生态水族馆</b>
+    <span class="cm-st" id="aqua-stat"></span>
+    <button class="btn sm" id="aqua-feed-btn">✨ 撒鱼粮</button>
+    <button class="cm-x" id="aqua-close-btn">✕</button>
+  </div>
+  <div id="aqua-body">
+    <div id="aqua-stage"><canvas id="aqua-cv" width="384" height="214"></canvas><span id="aqua-tip">👆 点泡泡领金币 · 点水面喂鱼</span></div>
+    <div id="aqua-side"></div>
+  </div>
+</div>
+<div id="merch-modal" class="cmodal solid" hidden>
+  <div class="cm-hd">
+    <b>🛒 星海旅商猫 · 流动小货车</b>
+    <span class="cm-st" id="merch-stat"></span>
+    <button class="cm-x" id="merch-close-btn">✕</button>
+  </div>
+  <div id="merch-body"></div>
+</div>
+<div id="mem-modal" class="cmodal solid" hidden>
+  <div class="cm-hd">
+    <b id="mem-title">🃏 星屑图鉴翻翻乐</b>
+    <span class="cm-st" id="mem-stat"></span>
+    <button class="btn sm" id="mem-new-btn">换一局</button>
+    <button class="cm-x" id="mem-close-btn">✕</button>
+  </div>
+  <div id="mem-body">
+    <div id="mem-grid"></div>
+  </div>
+</div>
 <div id="panel" class="solid" hidden></div>
 <div id="tabs"></div>
 
-<script src="assets/atlas.js?v=130"></script>
-<script src="js/data.js?v=130"></script>
-<script src="js/sfx.js?v=130"></script>
-<script src="js/sim.js?v=130"></script>
-<script src="js/render.js?v=130"></script>
-<script src="js/ui.js?v=130"></script>
-<script src="js/bridge.js?v=130"></script>
-<script src="js/neko.js?v=130"></script>
-<script src="js/main.js?v=130"></script>
+<script src="assets/atlas.js?v=140"></script>
+<script src="js/data.js?v=140"></script>
+<script src="js/sfx.js?v=140"></script>
+<script src="js/sim.js?v=140"></script>
+<script src="js/render.js?v=140"></script>
+<script src="js/ui.js?v=140"></script>
+<script src="js/bridge.js?v=140"></script>
+<script src="js/neko.js?v=140"></script>
+<script src="js/main.js?v=140"></script>
 </body>
 </html>

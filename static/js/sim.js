@@ -59,6 +59,12 @@
       tickets: 0,
       daily: { loginDays: 0, lastLogin: '', taskDate: '', tasks: [] },
       achClaimed: [],
+      aquarium: { fish: [], bubbles: 0, acc: 0, nextFid: 1 },
+      merchant: null,
+      merchantMeta: { nextAt: Date.now() + 180000, lastBellAt: 0 },
+      arcade: { date: '', rewarded: 0, wins: 0, bestMoves: 0 },
+      cheerBuff: { t: 0, mul: 1.12 },
+      hybridsFound: [],
       gacha: { pulls: 0, pity: 0, gotYui: false, luxPitySsr: 0, luxPityUr: 0 },
       room: SN.defaultRoom(),
       rooms: { 1: SN.defaultRoom() },
@@ -125,6 +131,17 @@
         taskDate: S.daily.taskDate || '', tasks: Array.isArray(S.daily.tasks) ? S.daily.tasks.map((t) => Object.assign({}, t)) : [],
       } : { loginDays: 0, lastLogin: '', taskDate: '', tasks: [] },
       achClaimed: Array.isArray(S.achClaimed) ? S.achClaimed.slice() : [],
+      aquarium: S.aquarium ? {
+        nextFid: S.aquarium.nextFid || 1,
+        bubbles: Math.max(0, Math.min(SN.AQUA_BUBBLE_MAX || 8, Math.floor(S.aquarium.bubbles || 0))),
+        acc: Math.max(0, Math.floor(S.aquarium.acc || 0)),
+        fish: Array.isArray(S.aquarium.fish) ? S.aquarium.fish.map((f) => ({ id: f.id, k: f.k, variant: f.variant || 'normal' })) : [],
+      } : { fish: [], bubbles: 0, acc: 0, nextFid: 1 },
+      merchant: S.merchant ? JSON.parse(JSON.stringify(S.merchant)) : null,
+      merchantMeta: S.merchantMeta ? Object.assign({}, S.merchantMeta) : { nextAt: Date.now() + 180000, lastBellAt: 0 },
+      arcade: S.arcade ? Object.assign({}, S.arcade) : { date: '', rewarded: 0, wins: 0, bestMoves: 0 },
+      cheerBuff: S.cheerBuff && S.cheerBuff.t > 0 ? { t: Math.round(S.cheerBuff.t), mul: S.cheerBuff.mul || 1.12 } : { t: 0, mul: 1.12 },
+      hybridsFound: Array.isArray(S.hybridsFound) ? S.hybridsFound.slice() : [],
       gacha: S.gacha ? Object.assign({}, S.gacha) : { pulls: 0, pity: 0, gotYui: false, luxPitySsr: 0, luxPityUr: 0 },
       room: S.room ? { nextId: S.room.nextId, items: S.room.items.map((f) => Object.assign({ id: f.id, k: f.k, x: Math.round(f.x), y: Math.round(f.y) }, f.off ? { off: true } : {})) } : SN.defaultRoom(),
       rooms: (() => {
@@ -241,6 +258,34 @@
       const validA = new Set((SN.ACHIEVEMENTS || []).map((a) => a.id));
       S.achClaimed = Array.from(new Set(raw.achClaimed.filter((x) => typeof x === 'string' && validA.has(x))));
     }
+    const aq = raw.aquarium && typeof raw.aquarium === 'object' ? raw.aquarium : {};
+    const aqFish = [];
+    let aqNid = Math.max(1, Math.floor(num(aq.nextFid, 1)));
+    for (const f of (Array.isArray(aq.fish) ? aq.fish : []).slice(0, SN.AQUA_MAX || 12)) {
+      if (!f || !SN.FISH[f.k]) continue;
+      aqFish.push({ id: Math.floor(num(f.id, aqNid++)), k: f.k, variant: SN.VARIANTS[f.variant] ? f.variant : 'normal' });
+    }
+    S.aquarium = {
+      nextFid: Math.max(aqNid, aqFish.length + 1),
+      bubbles: clamp(Math.floor(num(aq.bubbles)), 0, SN.AQUA_BUBBLE_MAX || 8),
+      acc: clamp(num(aq.acc), 0, SN.AQUA_BUBBLE_SEC || 60),
+      fish: aqFish,
+    };
+    S.merchant = (raw.merchant && typeof raw.merchant === 'object' && num(raw.merchant.until) > 0 && Array.isArray(raw.merchant.orders))
+      ? JSON.parse(JSON.stringify(raw.merchant)) : null;
+    const mm = raw.merchantMeta && typeof raw.merchantMeta === 'object' ? raw.merchantMeta : {};
+    S.merchantMeta = { nextAt: num(mm.nextAt, Date.now() + 180000), lastBellAt: num(mm.lastBellAt, 0) };
+    const ar = raw.arcade && typeof raw.arcade === 'object' ? raw.arcade : {};
+    S.arcade = {
+      date: typeof ar.date === 'string' ? ar.date.slice(0, 16) : '',
+      rewarded: clamp(Math.floor(num(ar.rewarded)), 0, 20),
+      wins: Math.max(0, Math.floor(num(ar.wins))),
+      bestMoves: Math.max(0, Math.floor(num(ar.bestMoves))),
+    };
+    const cb = raw.cheerBuff && typeof raw.cheerBuff === 'object' ? raw.cheerBuff : {};
+    S.cheerBuff = { t: clamp(num(cb.t), 0, 3600), mul: clamp(num(cb.mul, 1.12), 1, 1.5) };
+    const validH = new Set((SN.HYBRIDS || []).map((h) => h.id));
+    S.hybridsFound = Array.isArray(raw.hybridsFound) ? Array.from(new Set(raw.hybridsFound.filter((x) => validH.has(x)))) : [];
     const gc = raw.gacha && typeof raw.gacha === 'object' ? raw.gacha : {};
     S.gacha = {
       pulls: Math.max(0, Math.floor(num(gc.pulls))),
@@ -623,7 +668,40 @@
     return null;
   };
 
-  function rollUrCrop() {
+  // ---- 🌱 邻田星光杂交检测（两块相邻田地 ≤ 140px 种着指定配方作物时激活星光共鸣！） ----
+  SN.plotHybridMatches = function (S, plot) {
+    if (!S || !plot || plot.t !== 'plot' || !plot.crop || !SN.HYBRIDS) return [];
+    const cid = plot.crop.id, out = [];
+    for (const o of SN.plots(S)) {
+      if (o.id === plot.id || !o.crop) continue;
+      if (Math.hypot(o.x - plot.x, o.y - plot.y) > 140) continue;
+      const oid = o.crop.id;
+      for (const h of SN.HYBRIDS) {
+        if ((h.pair[0] === cid && h.pair[1] === oid) || (h.pair[1] === cid && h.pair[0] === oid)) {
+          out.push({ hybrid: h, partner: o });
+        }
+      }
+    }
+    return out;
+  };
+
+  SN.allHybridLinks = function (S) {
+    if (!S || !SN.HYBRIDS) return [];
+    const ps = SN.plots(S).filter((p) => p.crop);
+    const links = [];
+    for (let i = 0; i < ps.length; i++) {
+      for (let j = i + 1; j < ps.length; j++) {
+        const a = ps[i], b = ps[j];
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 140) continue;
+        const h = SN.HYBRIDS.find((x) => (x.pair[0] === a.crop.id && x.pair[1] === b.crop.id) || (x.pair[1] === a.crop.id && x.pair[0] === b.crop.id));
+        if (h) links.push({ a, b, hybrid: h });
+      }
+    }
+    return links;
+  };
+
+  function rollUrCrop(preferUr) {
+    if (preferUr && SN.UR_CROPS[preferUr] && rnd() < 0.72) return preferUr;
     let r = rnd() * SN.UR_CROP_ORDER.reduce((s, k) => s + SN.UR_CROPS[k].w, 0);
     for (const k of SN.UR_CROP_ORDER) { r -= SN.UR_CROPS[k].w; if (r < 0) return k; }
     return SN.UR_CROP_ORDER[0];
@@ -633,6 +711,8 @@
     if (!it.crop || !SN.isRipe(it)) return false;
     const c = it.crop, def = SN.CROPS[c.id], v = SN.VARIANTS[c.variant || 'normal'];
     const aura = SN.figurineAura(S);
+    const hybMatches = SN.plotHybridMatches(S, it);
+    const hyb = hybMatches.length ? hybMatches[0].hybrid : null;
     const value = Math.round(def.sell * v.mult * (1 + aura.coins));
     S.coins += value; S.stats.earned += value;
     S.stardust += v.star;
@@ -644,11 +724,17 @@
     const fertUsed = !!c.fertUsed;
     it.crop = null;
     if (!S._headless) SN.trackDaily(S, 'harvest', 1);
-    emit({ type: 'harvest', plot: it, crop: c.id, variant: c.variant || 'normal', value, star: v.star, by });
-    // 超低概率触发 UR 奇迹作物伴生（种什么菜都有机会出宝石萝卜 / 糖果萝卜 / 月光水晶瓜！）
-    const urP = SN.UR_CROP_BASE_P * (fertUsed ? 2.5 : 1) * (1 + aura.ur);
+    if (hyb) {
+      S.hybridsFound = Array.isArray(S.hybridsFound) ? S.hybridsFound : [];
+      const firstHyb = !S.hybridsFound.includes(hyb.id);
+      if (firstHyb) S.hybridsFound.push(hyb.id);
+      if (firstHyb) emit({ type: 'hybrid_unlock', plot: it, hybrid: hyb });
+    }
+    emit({ type: 'harvest', plot: it, crop: c.id, variant: c.variant || 'normal', value, star: v.star, by, hybrid: hyb });
+    // 超低概率触发 UR 奇迹作物伴生（邻田星光杂交共鸣 ×5，施肥 ×2.5，受猫娘手办与祈愿光环加成！）
+    const urP = SN.UR_CROP_BASE_P * (fertUsed ? 2.5 : 1) * (hyb ? 5 : 1) * (1 + aura.ur);
     if (rnd() < urP) {
-      const urId = rollUrCrop(), udef = SN.UR_CROPS[urId];
+      const urId = rollUrCrop(hyb && hyb.ur), udef = SN.UR_CROPS[urId];
       const uVal = Math.round(udef.sell * (1 + aura.coins));
       S.coins += uVal; S.stats.earned += uVal; S.stardust += udef.star;
       S.stats.urCrops = S.stats.urCrops || {};
@@ -658,7 +744,7 @@
         const dg = typeof by === 'number' ? S.dangos.find((x) => x.id === by) : S.dangos[0];
         if (dg) SN.say(dg, 'ur');
       }
-      emit({ type: 'ur_crop', plot: it, urId, def: udef, value: uVal, star: udef.star, by });
+      emit({ type: 'ur_crop', plot: it, urId, def: udef, value: uVal, star: udef.star, by, hybrid: hyb });
     }
     return true;
   };
@@ -813,7 +899,8 @@
     const setInfo = SN.activeGearSet(d);
     const setMul = setInfo ? setInfo.set.speedMul : 1.0;
     const aura = SN.figurineAura(S);
-    const sp = R.speed * P.speedMul * (C.speedMul || 1) * moodMul * buffMul * setMul * (1 + aura.speed), view = S.view;
+    const cheerMul = (S.cheerBuff && S.cheerBuff.t > 0) ? (S.cheerBuff.mul || 1.12) : 1.0;
+    const sp = R.speed * P.speedMul * (C.speedMul || 1) * moodMul * buffMul * setMul * cheerMul * (1 + aura.speed), view = S.view;
     const claims = S._claims || (S._claims = new Map());
     d.age += dt;
     if (d.emoT > 0 && (d.emoT -= dt) <= 0) d.emo = null;
@@ -984,9 +1071,12 @@
       if (sakura && !d.inHouse) d.mood = Math.min(100, (d.mood ?? 85) + dt * 0.35);
       stepDango(S, d, dt, env, emit);
     }
+    if (S.cheerBuff && S.cheerBuff.t > 0) S.cheerBuff.t = Math.max(0, S.cheerBuff.t - dt);
+    tickAquarium(S, dt);
     if (!env.headless) {
       tickBugs(S, dt, curEnv);
       tickDangoChats(S, dt);
+      tickMerchant(S, Date.now(), emit);
       if (S.rooms) {
         for (const rm of Object.values(S.rooms)) {
           if (!rm || !Array.isArray(rm.items)) continue;
@@ -2187,6 +2277,227 @@
     const claimed = Array.isArray(S.achClaimed) ? S.achClaimed : [];
     for (const a of (SN.ACHIEVEMENTS || [])) if (!claimed.includes(a.id) && SN.achProgress(S, a) >= a.goal) n++;
     return n;
+  };
+
+  // ------------------------------------------------------------------ 🐠 活体星光水族馆
+  function tickAquarium(S, dt) {
+    const aq = S.aquarium;
+    if (!aq || !Array.isArray(aq.fish) || !aq.fish.length) return;
+    const cap = SN.AQUA_BUBBLE_MAX || 8;
+    if ((aq.bubbles || 0) >= cap) return;
+    const rate = 1 + Math.min(1.2, (aq.fish.length - 1) * 0.12);
+    aq.acc = (aq.acc || 0) + dt * rate;
+    const step = SN.AQUA_BUBBLE_SEC || 60;
+    while (aq.acc >= step && (aq.bubbles || 0) < cap) {
+      aq.acc -= step;
+      aq.bubbles = (aq.bubbles || 0) + 1;
+    }
+  }
+
+  SN.aquaAddFish = function (S, fishId, variant, emit) {
+    if (!SN.FISH[fishId]) return { ok: false, error: '未知水产' };
+    variant = SN.VARIANTS[variant] ? variant : 'normal';
+    const rec = S.stats && S.stats.fish && S.stats.fish[fishId];
+    if (!rec || !(rec[variant] > 0)) return { ok: false, error: '还没钓到过这条鱼的该变体哦～' };
+    S.aquarium = S.aquarium || { fish: [], bubbles: 0, acc: 0, nextFid: 1 };
+    if (S.aquarium.fish.length >= (SN.AQUA_MAX || 12)) return { ok: false, error: `水族馆最多放养 ${SN.AQUA_MAX || 12} 条鱼哦（点已放养的鱼可收回图鉴）` };
+    const f = { id: S.aquarium.nextFid++, k: fishId, variant };
+    S.aquarium.fish.push(f);
+    if (emit) emit({ type: 'aqua_add', fish: f });
+    return { ok: true, fish: f };
+  };
+
+  SN.aquaRemoveFish = function (S, fid) {
+    if (!S.aquarium || !Array.isArray(S.aquarium.fish)) return false;
+    const i = S.aquarium.fish.findIndex((x) => x.id === fid);
+    if (i < 0) return false;
+    S.aquarium.fish.splice(i, 1);
+    return true;
+  };
+
+  SN.aquaPopBubble = function (S, emit) {
+    const aq = S.aquarium;
+    if (!aq || !(aq.bubbles > 0) || !aq.fish.length) return { ok: false, error: '还没有星光泡泡，等小鱼吐泡泡吧～' };
+    aq.bubbles -= 1;
+    const valMap = SN.AQUA_BUBBLE_VAL || { N: 18, R: 34, SR: 68, UR: 150 };
+    const total = aq.fish.reduce((s, f) => {
+      const def = SN.FISH[f.k];
+      const vMul = f.variant === 'prism' ? 2.2 : f.variant === 'giant' ? 1.4 : f.variant === 'shiny' ? 1.3 : 1;
+      return s + (valMap[(def && def.rarity) || 'N'] || 18) * vMul;
+    }, 0);
+    const coins = Math.max(20, Math.round(total * 0.45));
+    const star = rnd() < 0.16 ? 1 : 0;
+    S.coins += coins; S.stats.earned = (S.stats.earned || 0) + coins; S.stardust += star;
+    const res = { ok: true, type: 'aqua_bubble', coins, star, left: aq.bubbles };
+    if (emit) emit(res);
+    return res;
+  };
+
+  SN.aquaFeed = function (S, emit) {
+    const aq = S.aquarium;
+    if (!aq || !aq.fish.length) return { ok: false, error: '先放几条小鱼进水族馆吧～' };
+    const now = Date.now();
+    if (now - (aq._lastFeed || 0) < 6000) return { ok: false, error: '小鱼刚吃过啦，稍等几秒再撒粮～' };
+    aq._lastFeed = now;
+    aq.acc = (aq.acc || 0) + 18;
+    tickAquarium(S, 0);
+    if (emit) emit({ type: 'aqua_feed' });
+    return { ok: true };
+  };
+
+  // ------------------------------------------------------------------ 🛒 星海旅商猫（定时来访 + 高价订单 + 7 折特卖 + 奇遇）
+  SN.merchantActive = (S, nowMs) => !!(S && S.merchant && (nowMs || Date.now()) < S.merchant.until);
+
+  SN.spawnMerchant = function (S, nowMs, emit) {
+    const t0 = nowMs || Date.now();
+    const cropPool = SN.CROP_ORDER.slice();
+    const pickCrop = () => cropPool.splice(Math.floor(rnd() * cropPool.length), 1)[0];
+    const c1 = pickCrop(), c2 = pickCrop();
+    const d1 = SN.DISH_ORDER[Math.floor(rnd() * SN.DISH_ORDER.length)];
+    const q1 = SN.CROPS[c1].grow <= 900 ? 3 : 2;
+    const q2 = SN.CROPS[c2].grow <= 900 ? 3 : 2;
+    const orders = [
+      { kind: 'crop', id: c1, qty: q1, coins: Math.round(SN.CROPS[c1].sell * q1 * 2.5), star: 1, done: false },
+      { kind: 'crop', id: c2, qty: q2, coins: Math.round(SN.CROPS[c2].sell * q2 * 2.5), star: 1, done: false },
+      { kind: 'dish', id: d1, qty: 1,  coins: Math.round(SN.DISHES[d1].buyCoins * 2.2), star: 2, done: false },
+    ];
+    const nonGachaFurn = SN.FURN_ORDER.filter((k) => !SN.FURN[k].gachaOnly);
+    const fk = nonGachaFurn[Math.floor(rnd() * nonGachaFurn.length)];
+    const deals = [
+      { kind: 'fert', qty: 5, coins: 55, label: '星屑肥 ×5（7 折）', ico: 'icon_fert', bought: false },
+      { kind: 'furn', id: fk, coins: Math.round(SN.FURN[fk].cost * 0.7), label: `${SN.FURN[fk].name}（7 折进背包）`, ico: SN.FURN[fk].ico, bought: false },
+      { kind: 'ticket', qty: 1, coins: 420, label: '奢华宝匣券 ×1（特惠）', ico: 'prop_chest', bought: false },
+    ];
+    const ev = SN.MERCHANT_EVENTS[Math.floor(rnd() * SN.MERCHANT_EVENTS.length)];
+    S.merchant = { until: t0 + 8 * 60 * 1000, orders, deals, event: ev, eventDone: false, eventReply: '' };
+    S.merchantMeta = Object.assign({ nextAt: t0 + 20 * 60 * 1000, lastBellAt: 0 }, S.merchantMeta || {}, { nextAt: t0 + 20 * 60 * 1000 });
+    if (emit) emit({ type: 'merchant_arrive' });
+    return S.merchant;
+  };
+
+  function tickMerchant(S, nowMs, emit) {
+    S.merchantMeta = S.merchantMeta || { nextAt: nowMs + 180000, lastBellAt: 0 };
+    if (S.merchant && nowMs >= S.merchant.until) S.merchant = null;
+    if (!S.merchant && nowMs >= (S.merchantMeta.nextAt || 0)) {
+      SN.spawnMerchant(S, nowMs, emit);
+    }
+  }
+
+  SN.summonMerchant = function (S, nowMs, emit) {
+    const t0 = nowMs || Date.now();
+    if (SN.merchantActive(S, t0)) return { ok: true, already: true, merchant: S.merchant };
+    S.merchantMeta = S.merchantMeta || { nextAt: 0, lastBellAt: 0 };
+    const cd = 5 * 60 * 1000;
+    if (t0 - (S.merchantMeta.lastBellAt || 0) < cd) {
+      const left = Math.ceil((cd - (t0 - S.merchantMeta.lastBellAt)) / 1000);
+      return { ok: false, error: `旅商猫刚走没多久，${left} 秒后再摇铃呼唤吧～` };
+    }
+    S.merchantMeta.lastBellAt = t0;
+    const m = SN.spawnMerchant(S, t0, emit);
+    return { ok: true, merchant: m };
+  };
+
+  SN.merchantFillOrder = function (S, idx, emit) {
+    if (!SN.merchantActive(S)) return { ok: false, error: '旅商猫已经收摊离开啦～' };
+    const od = S.merchant.orders[idx];
+    if (!od || od.done) return { ok: false, error: '这笔订单已经交货啦' };
+    if (od.kind === 'crop') {
+      S.pantry = S.pantry || {};
+      if ((S.pantry[od.id] || 0) < od.qty) return { ok: false, error: `食材篮里「${SN.CROPS[od.id].name}」还不够 ${od.qty} 个` };
+      S.pantry[od.id] -= od.qty;
+    } else {
+      S.dishes = S.dishes || {};
+      if ((S.dishes[od.id] || 0) < od.qty) return { ok: false, error: `厨房里还没有现成的「${SN.DISHES[od.id].name}」` };
+      S.dishes[od.id] -= od.qty;
+    }
+    od.done = true;
+    S.coins += od.coins; S.stats.earned = (S.stats.earned || 0) + od.coins; S.stardust += od.star || 0;
+    const res = { ok: true, type: 'merchant_order', order: od, coins: od.coins, star: od.star || 0 };
+    if (emit) emit(res);
+    return res;
+  };
+
+  SN.merchantBuyDeal = function (S, idx, emit) {
+    if (!SN.merchantActive(S)) return { ok: false, error: '旅商猫已经收摊离开啦～' };
+    const dl = S.merchant.deals[idx];
+    if (!dl || dl.bought) return { ok: false, error: '这件特惠品已经买过啦' };
+    if (S.coins < dl.coins) return { ok: false, error: '金币不够啦' };
+    S.coins -= dl.coins; dl.bought = true;
+    if (dl.kind === 'fert') S.fertStock += dl.qty;
+    else if (dl.kind === 'ticket') S.tickets = (S.tickets || 0) + dl.qty;
+    else if (dl.kind === 'furn' && SN.FURN[dl.id]) {
+      S.furnBag = S.furnBag || {}; S.furnOwned = Array.isArray(S.furnOwned) ? S.furnOwned : [];
+      S.furnBag[dl.id] = Math.min(99, (S.furnBag[dl.id] || 0) + 1);
+      if (!S.furnOwned.includes(dl.id)) S.furnOwned.push(dl.id);
+    }
+    const res = { ok: true, type: 'merchant_deal', deal: dl };
+    if (emit) emit(res);
+    return res;
+  };
+
+  SN.merchantPickEvent = function (S, cIdx, emit) {
+    if (!SN.merchantActive(S)) return { ok: false, error: '旅商猫已经收摊离开啦～' };
+    const m = S.merchant;
+    if (!m.event || m.eventDone) return { ok: false, error: '这次来访的漂流奇遇已经体验过啦' };
+    const ch = m.event.choices[cIdx];
+    if (!ch) return { ok: false, error: '无效选项' };
+    if (ch.cost && S.coins < ch.cost) return { ok: false, error: '金币不够啦' };
+    if (ch.cost) S.coins -= ch.cost;
+    if (ch.coins) { S.coins += ch.coins; S.stats.earned = (S.stats.earned || 0) + ch.coins; }
+    if (ch.star) S.stardust += ch.star;
+    if (ch.fert) S.fertStock += ch.fert;
+    if (ch.dish && SN.DISHES[ch.dish]) { S.dishes = S.dishes || {}; S.dishes[ch.dish] = Math.min(99, (S.dishes[ch.dish] || 0) + 1); }
+    if (ch.mood || ch.stam) {
+      for (const d of S.dangos) {
+        if (ch.mood) d.mood = Math.min(100, (d.mood ?? 85) + ch.mood);
+        if (ch.stam) d.stamina = Math.min(100, (d.stamina ?? 100) + ch.stam);
+      }
+    }
+    m.eventDone = true; m.eventReply = ch.reply;
+    const res = { ok: true, type: 'merchant_event', choice: ch, reply: ch.reply };
+    if (emit) emit(res);
+    return res;
+  };
+
+  // ------------------------------------------------------------------ 🃏 星屑图鉴翻翻乐（30 秒一局、5 大随机轮换主题）
+  SN.newMemoryDeck = function (themeId, pairs) {
+    pairs = pairs === 8 ? 8 : 6;
+    const th = (SN.MEMORY_THEMES || []).find((x) => x.id === themeId) || SN.MEMORY_THEMES[Math.floor(rnd() * SN.MEMORY_THEMES.length)];
+    let pool = [];
+    if (th.id === 'fish') pool = SN.FISH_ORDER.map((k) => ({ key: k, name: SN.FISH[k].name, ico: SN.FISH[k].ico }));
+    else if (th.id === 'bugs') pool = SN.BUG_ORDER.map((k) => ({ key: k, name: SN.BUGS[k].name, ico: SN.BUGS[k].ico }));
+    else if (th.id === 'dishes') pool = SN.DISH_ORDER.map((k) => ({ key: k, name: SN.DISHES[k].name, ico: SN.DISHES[k].ico }));
+    else if (th.id === 'figurines') pool = SN.FIGURINE_ORDER.map((k) => ({ key: k, name: SN.FIGURINES[k].name.split(' · ')[0], ico: SN.FIGURINES[k].ico }));
+    else pool = SN.CROP_ORDER.map((k) => ({ key: k, name: SN.CROPS[k].name, ico: SN.CROPS[k].ico }));
+    const shuf = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const chosen = shuf(pool.slice()).slice(0, pairs);
+    const cards = [];
+    chosen.forEach((it) => {
+      cards.push({ id: cards.length, key: it.key, name: it.name, ico: it.ico, open: false, matched: false });
+      cards.push({ id: cards.length, key: it.key, name: it.name, ico: it.ico, open: false, matched: false });
+    });
+    return { theme: th, pairs, cards: shuf(cards), moves: 0, combo: 0, maxCombo: 0, matched: 0, done: false };
+  };
+
+  SN.finishMemoryGame = function (S, pairs, moves, maxCombo, emit, nowDate) {
+    const today = SN.todayStr(nowDate);
+    S.arcade = Object.assign({ date: '', rewarded: 0, wins: 0, bestMoves: 0 }, S.arcade || {});
+    if (S.arcade.date !== today) { S.arcade.date = today; S.arcade.rewarded = 0; }
+    S.arcade.wins += 1;
+    if (!S.arcade.bestMoves || moves < S.arcade.bestMoves) S.arcade.bestMoves = moves;
+    const canReward = S.arcade.rewarded < 5;
+    let coins = 0, star = 0, gotBuff = false;
+    if (canReward) {
+      S.arcade.rewarded += 1;
+      coins = (pairs === 8 ? 160 : 100) + Math.min(80, (maxCombo || 1) * 15);
+      star = pairs === 8 ? 2 : 1;
+      S.coins += coins; S.stats.earned = (S.stats.earned || 0) + coins; S.stardust += star;
+      S.cheerBuff = { t: 600, mul: 1.12 };
+      gotBuff = true;
+    }
+    const res = { ok: true, type: 'memory_win', pairs, moves, maxCombo, coins, star, gotBuff, rewardedLeft: Math.max(0, 5 - S.arcade.rewarded) };
+    if (emit) emit(res);
+    return res;
   };
 
   // ------------------------------------------------------------------ 小电视围观互动

@@ -23,13 +23,13 @@
     tomato:       { name: '番茄',       grow: 600,  seed: 15,  sell: 40,  ico: 'icon_tomato',       seedIco: 'icon_seed_tomato',       diary: '晒足阳光后会变得红扑扑圆滚滚，煮成番茄汤能让全屋暖呼呼。' },
     blueberry:    { name: '月亮蓝莓',   grow: 900,  seed: 28,  sell: 76,  ico: 'icon_blueberry',    seedIco: 'icon_seed_blueberry',    diary: '夜里会泛出微弱银蓝星晕的浆果，据说吃一颗晚上会做甜梦。' },
     corn:         { name: '黄金甜玉米', grow: 1200, seed: 36,  sell: 96,  ico: 'icon_corn',         seedIco: 'icon_seed_corn',         diary: '粒粒饱满发亮的蜜糖玉米，也是团灵们看小电视时的爆米花原料！' },
-    strawberry:   { name: '草莓',       grow: 1800, seed: 45,  sell: 110, ico: 'icon_strawberry',   seedIco: 'icon_seed_strawberry',   diary: '林悠怡最喜欢的酸甜草莓，成熟时连微风都会带着奶油香气。' },
-    pumpkin:      { name: '奶油小南瓜', grow: 2100, seed: 62,  sell: 162, ico: 'icon_pumpkin',      seedIco: 'icon_seed_pumpkin',      diary: '暖橘色胖嘟嘟的奶油南瓜，烤成南瓜派后全屋都会弥漫焦糖甜香。' },
-    peach:        { name: '蜜桃小瓜',   grow: 2700, seed: 80,  sell: 210, ico: 'icon_peach',        seedIco: 'icon_seed_peach',        diary: '粉嫩毛茸茸的圆小瓜，轻轻一拍就会发出“咚咚”的清脆回音。' },
-    grape:        { name: '紫晶葡萄',   grow: 3300, seed: 105, sell: 285, ico: 'icon_grape',        seedIco: 'icon_seed_grape',        diary: '垂挂在木棚架上的晶莹紫葡萄，酿成气泡汽水会冒出星光小泡泡。' },
-    sunflower:    { name: '星光向日葵', grow: 4200, seed: 130, sell: 360, ico: 'icon_sunflower',    seedIco: 'icon_seed_sunflower',    diary: '白天追着太阳转，夜里花盘会悄悄发光，给迷路的萤火虫指路。' },
-    sakura_berry: { name: '樱花莓果',   grow: 5400, seed: 175, sell: 495, ico: 'icon_sakura_berry', seedIco: 'icon_seed_sakura_berry', diary: '开着粉白樱花结出的珍稀小甜莓，配抹茶大福是和风茶室一绝。' },
-    starfruit:    { name: '梦境杨桃',   grow: 7200, seed: 240, sell: 690, ico: 'icon_starfruit',    seedIco: 'icon_seed_starfruit',    diary: '挂在星光小树上的五角金星果，切开每一片都是闪亮的小星星！' },
+    strawberry:   { name: '草莓',       grow: 1800, seed: 45,  sell: 150, ico: 'icon_strawberry',   seedIco: 'icon_seed_strawberry',   diary: '林悠怡最喜欢的酸甜草莓，成熟时连微风都会带着奶油香气。' },
+    pumpkin:      { name: '奶油小南瓜', grow: 2100, seed: 62,  sell: 192, ico: 'icon_pumpkin',      seedIco: 'icon_seed_pumpkin',      diary: '暖橘色胖嘟嘟的奶油南瓜，烤成南瓜派后全屋都会弥漫焦糖甜香。' },
+    peach:        { name: '蜜桃小瓜',   grow: 2700, seed: 80,  sell: 255, ico: 'icon_peach',        seedIco: 'icon_seed_peach',        diary: '粉嫩毛茸茸的圆小瓜，轻轻一拍就会发出“咚咚”的清脆回音。' },
+    grape:        { name: '紫晶葡萄',   grow: 3300, seed: 105, sell: 330, ico: 'icon_grape',        seedIco: 'icon_seed_grape',        diary: '垂挂在木棚架上的晶莹紫葡萄，酿成气泡汽水会冒出星光小泡泡。' },
+    sunflower:    { name: '星光向日葵', grow: 4200, seed: 130, sell: 430, ico: 'icon_sunflower',    seedIco: 'icon_seed_sunflower',    diary: '白天追着太阳转，夜里花盘会悄悄发光，给迷路的萤火虫指路。' },
+    sakura_berry: { name: '樱花莓果',   grow: 5400, seed: 175, sell: 580, ico: 'icon_sakura_berry', seedIco: 'icon_seed_sakura_berry', diary: '开着粉白樱花结出的珍稀小甜莓，配抹茶大福是和风茶室一绝。' },
+    starfruit:    { name: '梦境杨桃',   grow: 7200, seed: 240, sell: 816, ico: 'icon_starfruit',    seedIco: 'icon_seed_starfruit',    diary: '挂在星光小树上的五角金星果，切开每一片都是闪亮的小星星！' },
   };
   SN.CROP_ORDER = ['carrot', 'radish', 'tomato', 'blueberry', 'corn', 'strawberry', 'pumpkin', 'peach', 'grape', 'sunflower', 'sakura_berry', 'starfruit'];
 
@@ -57,9 +57,10 @@
 
   // ---- 🐠 活体星光水族馆配置 ----
   SN.AQUA_MAX = 12;
+  SN.AQUA_SAME_MAX = 2;
   SN.AQUA_BUBBLE_MAX = 8;
-  SN.AQUA_BUBBLE_SEC = 60;
-  SN.AQUA_BUBBLE_VAL = { N: 18, R: 34, SR: 68, UR: 150 };
+  SN.AQUA_BUBBLE_SEC = 120;
+  SN.AQUA_BUBBLE_VAL = { N: 12, R: 22, SR: 42, UR: 80 };
 
   // ---- 🛒 星海旅商猫：定时来访二选一漂流奇遇 ----
   SN.MERCHANT_EVENTS = [
@@ -616,7 +617,7 @@
       starry: { name: '星晶琉璃田', cost: 520, thumb: 'plot_starry_dry' },
     },
     house: {
-      blue:     { name: '冰蓝小屋', cost: 0,     thumb: 'house_blue' },
+      blue:     { name: '冰蓝小屋', cost: 8000,  thumb: 'house_blue' },
       pink:     { name: '草莓小屋', cost: 15000, thumb: 'house_pink' },
       mushroom: { name: '森菇树屋', cost: 22000, thumb: 'house_mushroom' },
       sakura:   { name: '樱花茶屋', cost: 28000, thumb: 'house_sakura' },

@@ -17,7 +17,7 @@
     H = H || SN.DEFAULT_H;
     const it = [];
     let id = 1;
-    const add = (t, k, x, y) => it.push(Object.assign({ id: id++, t, k, x, y }, t === 'plot' ? { crop: null, water: 0 } : {}));
+    const add = (t, k, x, y) => it.push(Object.assign({ id: id++, t, k, x, y, paid: 0 }, t === 'plot' ? { crop: null, water: 0 } : {}));
     const b = H - 4;                        // 所有坐标都相对窗口底边，窗口高度变了也不会错位
     add('house', 'blue', 112, b - 144);
     // 两排 × 三列的初始田地（后面的空位留给玩家自己建）
@@ -158,6 +158,7 @@
       dishes: Object.assign({}, S.dishes || {}),
       items: S.items.map((i) => {
         const o = { id: i.id, t: i.t, k: i.k, x: Math.round(i.x), y: Math.round(i.y) };
+        if (typeof i.paid === 'number') o.paid = Math.max(0, Math.round(i.paid));
         if (i.t === 'plot') { o.water = Math.round(i.water * 10) / 10; o.crop = i.crop ? Object.assign({}, i.crop) : null; }
         return o;
       }),
@@ -399,6 +400,7 @@
       let id = Math.floor(num(i.id, 0)); if (id <= 0 || seen.has(id)) id = S.nextId++;
       seen.add(id);
       const o = { id, t: i.t, k: i.k, x: mx(i.x), y: my(i.y) };
+      if (typeof i.paid === 'number' && Number.isFinite(i.paid)) o.paid = Math.max(0, Math.round(i.paid));
       if (i.t === 'plot') {
         o.water = clamp(num(i.water), 0, SN.WATER_MAX); o.crop = null;
         const c = i.crop;
@@ -721,8 +723,10 @@
     const hybMatches = SN.plotHybridMatches(S, it);
     const hyb = hybMatches.length ? hybMatches[0].hybrid : null;
     const value = Math.round(def.sell * v.mult * (1 + aura.coins));
+    // 短周期入门作物适当平滑异色星屑，防止 3 分钟胡萝卜倒挂吊打高阶作物
+    const starGain = v.star > 0 ? (v.star > 1 || def.grow >= 600 || rnd() < def.grow / 600 ? v.star : 0) : 0;
     S.coins += value; S.stats.earned += value;
-    S.stardust += v.star;
+    S.stardust += starGain;
     S.pantry = S.pantry || {};
     S.pantry[c.id] = Math.min(99, (S.pantry[c.id] || 0) + 1);
     const h = (S.stats.harv[c.id] = S.stats.harv[c.id] || {});
@@ -737,9 +741,10 @@
       if (firstHyb) S.hybridsFound.push(hyb.id);
       if (firstHyb) emit({ type: 'hybrid_unlock', plot: it, hybrid: hyb });
     }
-    emit({ type: 'harvest', plot: it, crop: c.id, variant: c.variant || 'normal', value, star: v.star, by, hybrid: hyb });
-    // 超低概率触发 UR 奇迹作物伴生（邻田星光杂交共鸣 ×5，施肥 ×2.5，受猫娘手办与祈愿光环加成！）
-    const urP = SN.UR_CROP_BASE_P * (fertUsed ? 2.5 : 1) * (hyb ? 5 : 1) * (1 + aura.ur);
+    emit({ type: 'harvest', plot: it, crop: c.id, variant: c.variant || 'normal', value, star: starGain, by, hybrid: hyb });
+    // 超低概率触发 UR 奇迹作物伴生（按生长时长阶梯缩放 + 邻田星光杂交共鸣 ×5 + 施肥 ×2.5 + 手办与祈愿光环！）
+    const growScale = Math.max(0.25, Math.min(4.5, def.grow / 900));
+    const urP = SN.UR_CROP_BASE_P * growScale * (fertUsed ? 2.5 : 1) * (hyb ? 5 : 1) * (1 + aura.ur);
     if (rnd() < urP) {
       const urId = rollUrCrop(hyb && hyb.ur), udef = SN.UR_CROPS[urId];
       const uVal = Math.round(udef.sell * (1 + aura.coins));
@@ -1263,7 +1268,7 @@
   };
   SN.hire = function (S, role) {
     const cost = SN.hireCost(S, role);
-    if (!SN.ROLES[role] || role === 'all' || SN.ROLES[role].rarity || S.coins < cost) return null;
+    if (!SN.ROLES[role] || role === 'all' || SN.ROLES[role].rarity || S.dangos.length >= SN.maxDangos(S) || S.coins < cost) return null;
     S.coins -= cost;
     const names = ['团团', '糯糯', '饭团', '汤圆', '年糕', '麻薯', '布丁', '奶盖', '星星', '云朵'];
     const d = SN.makeDango({ id: S.nextId++, role, name: names[(S.dangos.length) % names.length], pers: SN.PERS_ORDER[Math.floor(rnd() * 3)], x: 150 + rnd() * 160, y: S.view.h - 30 });
@@ -2345,6 +2350,9 @@
     if (!rec || !(rec[variant] > 0)) return { ok: false, error: '还没钓到过这条鱼的该变体哦～' };
     S.aquarium = S.aquarium || { fish: [], bubbles: 0, acc: 0, nextFid: 1 };
     if (S.aquarium.fish.length >= (SN.AQUA_MAX || 12)) return { ok: false, error: `水族馆最多放养 ${SN.AQUA_MAX || 12} 条鱼哦（点已放养的鱼可收回图鉴）` };
+    const sameCnt = S.aquarium.fish.filter((x) => x.k === fishId && x.variant === variant).length;
+    const sameCap = Math.min(SN.AQUA_SAME_MAX || 2, rec[variant]);
+    if (sameCnt >= sameCap) return { ok: false, error: `同品种该变体最多放 ${sameCap} 条（多放不同奇幻鱼更热闹哦～）` };
     const f = { id: S.aquarium.nextFid++, k: fishId, variant };
     S.aquarium.fish.push(f);
     if (emit) emit({ type: 'aqua_add', fish: f });
@@ -2363,14 +2371,14 @@
     const aq = S.aquarium;
     if (!aq || !(aq.bubbles > 0) || !aq.fish.length) return { ok: false, error: '还没有星光泡泡，等小鱼吐泡泡吧～' };
     aq.bubbles -= 1;
-    const valMap = SN.AQUA_BUBBLE_VAL || { N: 18, R: 34, SR: 68, UR: 150 };
+    const valMap = SN.AQUA_BUBBLE_VAL || { N: 12, R: 22, SR: 42, UR: 80 };
     const total = aq.fish.reduce((s, f) => {
       const def = SN.FISH[f.k];
-      const vMul = f.variant === 'prism' ? 2.2 : f.variant === 'giant' ? 1.4 : f.variant === 'shiny' ? 1.3 : 1;
-      return s + (valMap[(def && def.rarity) || 'N'] || 18) * vMul;
+      const vMul = f.variant === 'prism' ? 1.8 : f.variant === 'giant' ? 1.3 : f.variant === 'shiny' ? 1.25 : 1;
+      return s + (valMap[(def && def.rarity) || 'N'] || 12) * vMul;
     }, 0);
-    const coins = Math.max(20, Math.round(total * 0.45));
-    const star = rnd() < 0.16 ? 1 : 0;
+    const coins = Math.max(12, Math.round(total * 0.25));
+    const star = rnd() < 0.14 ? 1 : 0;
     S.coins += coins; S.stats.earned = (S.stats.earned || 0) + coins; S.stardust += star;
     const res = { ok: true, type: 'aqua_bubble', coins, star, left: aq.bubbles };
     if (emit) emit(res);
@@ -2381,9 +2389,9 @@
     const aq = S.aquarium;
     if (!aq || !aq.fish.length) return { ok: false, error: '先放几条小鱼进水族馆吧～' };
     const now = Date.now();
-    if (now - (aq._lastFeed || 0) < 6000) return { ok: false, error: '小鱼刚吃过啦，稍等几秒再撒粮～' };
+    if (now - (aq._lastFeed || 0) < 20000) return { ok: false, error: '小鱼刚吃过啦，稍等 20 秒再撒粮～' };
     aq._lastFeed = now;
-    aq.acc = (aq.acc || 0) + 18;
+    aq.acc = (aq.acc || 0) + 20;
     tickAquarium(S, 0);
     if (emit) emit({ type: 'aqua_feed' });
     return { ok: true };
@@ -2403,7 +2411,7 @@
     const orders = [
       { kind: 'crop', id: c1, qty: q1, coins: Math.round(SN.CROPS[c1].sell * q1 * 2.5), star: 1, done: false },
       { kind: 'crop', id: c2, qty: q2, coins: Math.round(SN.CROPS[c2].sell * q2 * 2.5), star: 1, done: false },
-      { kind: 'dish', id: d1, qty: 1,  coins: Math.round(SN.DISHES[d1].buyCoins * 2.2), star: 2, done: false },
+      { kind: 'dish', id: d1, qty: 1,  coins: Math.round(SN.DISHES[d1].buyCoins * 1.35), star: 1, done: false },
     ];
     const nonGachaFurn = SN.FURN_ORDER.filter((k) => !SN.FURN[k].gachaOnly);
     const fk = nonGachaFurn[Math.floor(rnd() * nonGachaFurn.length)];
@@ -2652,6 +2660,7 @@
   SN.itemCost = function (S, t, k) {
     const base = SN.CATALOG[t][k].cost;
     if (t === 'plot') { const n = SN.plots(S).length; return Math.round(base * Math.pow(1.2, Math.max(0, n - 6)) / 10) * 10; }
+    if (t === 'decor' && k === 'pond') { const n = S.items.filter((i) => SN.isPond(i)).length; return Math.round(base * Math.pow(1.6, n) / 10) * 10; }
     return base;
   };
 
@@ -2697,7 +2706,7 @@
     }
     const cost = SN.itemCost(S, t, k);
     if (S.coins < cost) return null;
-    const it = { id: S.nextId++, t, k, x, y };
+    const it = { id: S.nextId++, t, k, x, y, paid: cost };
     if (t === 'plot') { it.crop = null; it.water = 0; }
     SN.clampItem(S, it);
     if (!SN.canPlace(S, it)) return null;
@@ -2711,7 +2720,10 @@
     const i = S.items.findIndex((o) => o.id === id);
     if (i < 0) return false;
     const it = S.items[i];
-    S.coins += Math.floor(SN.CATALOG[it.t][it.k].cost * 0.5);
+    if (it.t === 'plot' && SN.plots(S).length <= 1) return false;
+    if (it.t === 'house' && SN.houses(S).length <= 1) return false;
+    const refundBase = typeof it.paid === 'number' ? it.paid : SN.CATALOG[it.t][it.k].cost;
+    S.coins += Math.floor(refundBase * 0.5);
     if (it.t === 'house') {
       // 拆除小屋时：屋里家具安全收回家具背包，屋里团灵回到草地
       const rm = S.rooms && S.rooms[it.id];
@@ -2729,7 +2741,8 @@
   };
 
   SN.nextSkin = function (it) {
-    const keys = Object.keys(SN.CATALOG[it.t]);
+    if (!it || it.t !== 'plot') return false;
+    const keys = Object.keys(SN.CATALOG.plot);
     if (keys.length < 2) return false;
     it.k = keys[(keys.indexOf(it.k) + 1) % keys.length];
     return true;
@@ -2762,11 +2775,11 @@
     try {
       for (const r of rows) {
         if (r.t === 'plot' && plots >= 80) { skipped++; continue; }
-        const it = { id: id++, t: r.t, k: r.k, x: +r.x, y: +r.y };
+        const it = { id: id++, t: r.t, k: r.k, x: +r.x, y: +r.y, paid: 0 };
         if (r.t === 'plot') { it.water = 0; it.crop = null; }
         SN.clampItem(S, it);
         if (!SN.canPlace(S, it)) { skipped++; continue; }
-        if (r.t === 'plot') { plots++; const old = keep.shift(); if (old) { it.water = old.water; it.crop = old.crop; } }
+        if (r.t === 'plot') { plots++; const old = keep.shift(); if (old) { it.water = old.water; it.crop = old.crop; if (typeof old.paid === 'number') it.paid = old.paid; } }
         out.push(it);
       }
     } finally { S.items = backupItems; }

@@ -14,7 +14,7 @@
   });
   const $ = (s) => document.querySelector(s);
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n)));
-  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=181" draggable="false" alt="">`;
+  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=182" draggable="false" alt="">`;
   let S;
 
   const TAB_ICONS = {
@@ -600,7 +600,7 @@
       const sd = SN.FURN_SETS[sid];
       const ks = SN.FURN_ORDER.filter((k) => SN.FURN[k].set === sid);
       const gotN = ks.filter((k) => furnOwned.includes(k)).length;
-      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=181" title="${SN.FURN[k].name}" alt="">`).join('');
+      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=182" title="${SN.FURN[k].name}" alt="">`).join('');
       h += `<div class="setcard ${gotN === ks.length ? 'full' : ''}">${ico(sd.ico, 'ico l')}<div><span class="sprog">${gotN}/${ks.length}</span></div><div class="nm">${sd.name}</div><div class="srow">${icons}</div></div>`;
     }
     h += '</div>';
@@ -750,7 +750,7 @@
         <button class="btn warn" data-act="quit">退出小窗</button>
       </div>
       <div class="hint">全局热键 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> 收起 / 展开。<br>关闭小窗不会丢进度，下次打开会按离线时间结算。NEKO 退出时小窗会跟着关。</div>
-      <div class="hint">星屑小窝 v1.8.1 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
+      <div class="hint">星屑小窝 v1.8.2 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
   }
 
   /** 把外观设置发给宿主（调窗口大小、位置、透明度） */
@@ -864,6 +864,7 @@
       case 'autofert': S.settings.autoFert = v === '1'; break;
       case 'buyfert': if (!SN.buyFert(S, 5)) UI.toast('金币不够啦'); break;
       case 'hire': {
+        if (S.dangos.length >= SN.maxDangos(S)) { UI.toast(`草地上最多 ${SN.maxDangos(S)} 只团灵（可升级「团灵轻特训」扩容）`); break; }
         const d = SN.hire(S, b.dataset.id);
         if (d) { UI.toast(`招募了 ${d.name}（${SN.ROLES[d.role].name} · ${SN.PERS[d.pers].name}）`); emit({ type: 'hire', role: d.role, dango: d }); } else UI.toast('金币不够啦');
         break;
@@ -1044,11 +1045,12 @@
     const b = e.target.closest('[data-tb]'); if (!b) return;
     const it = UI.sel != null ? SN.item(S, UI.sel) : null;
     if (!it) return;
-    if (b.dataset.tb === 'skin') { SN.nextSkin(it); if (!SN.canPlace(S, it)) { SN.nextSkin(it); } UI.toast(`换成 ${SN.CATALOG[it.t][it.k].name}`); }
-    else if (b.dataset.tb === 'del') {
+    if (b.dataset.tb === 'skin') {
+      if (SN.nextSkin(it)) { if (!SN.canPlace(S, it)) SN.nextSkin(it); UI.toast(`换成 ${SN.CATALOG[it.t][it.k].name}`); }
+    } else if (b.dataset.tb === 'del') {
       const name = SN.CATALOG[it.t][it.k].name;
-      SN.remove(S, it.id); UI.sel = null; UI.toast(`拆除了 ${name}（返还一半）`);
-      R.resize();
+      if (SN.remove(S, it.id)) { UI.sel = null; UI.toast(`拆除了 ${name}（返还一半）`); R.resize(); }
+      else UI.toast(it.t === 'house' ? '最后一栋小屋要留着给团灵休息哦～' : '最后一块田地不能拆光哦～');
     } else if (b.dataset.tb === 'ok') UI.sel = null;
     UI.dirty = true; SN.markDirty && SN.markDirty();
   }
@@ -1057,7 +1059,7 @@
     const tb = $('#toolbar');
     const it = UI.building && !UI.drag && UI.sel != null ? SN.item(S, UI.sel) : null;
     if (!it) { tb.hidden = true; return; }
-    const multi = it.t !== 'figurine' && Object.keys(SN.CATALOG[it.t]).length > 1;
+    const multi = it.t === 'plot';
     const html = (multi ? '<button data-tb="skin">换皮肤</button>' : '') + `<button data-tb="del">${it.t === 'figurine' ? '收起' : '拆除'}</button><button data-tb="ok">完成</button>`;
     if (tb._h !== html) { tb.innerHTML = html; tb._h = html; }
     tb.hidden = false;

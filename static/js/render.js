@@ -31,7 +31,7 @@
       const im = new Image();
       im.onload = () => res();
       im.onerror = () => { console.warn('missing sprite', k); res(); };
-      im.src = `assets/img/${k}.png?v=180`;
+      im.src = `assets/img/${k}.png?v=181`;
       IMGS[k] = im;
     })));
   };

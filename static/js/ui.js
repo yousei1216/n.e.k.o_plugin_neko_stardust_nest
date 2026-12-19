@@ -14,7 +14,7 @@
   });
   const $ = (s) => document.querySelector(s);
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n)));
-  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=180" draggable="false" alt="">`;
+  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=181" draggable="false" alt="">`;
   let S;
 
   const TAB_ICONS = {
@@ -600,7 +600,7 @@
       const sd = SN.FURN_SETS[sid];
       const ks = SN.FURN_ORDER.filter((k) => SN.FURN[k].set === sid);
       const gotN = ks.filter((k) => furnOwned.includes(k)).length;
-      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=180" title="${SN.FURN[k].name}" alt="">`).join('');
+      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=181" title="${SN.FURN[k].name}" alt="">`).join('');
       h += `<div class="setcard ${gotN === ks.length ? 'full' : ''}">${ico(sd.ico, 'ico l')}<div><span class="sprog">${gotN}/${ks.length}</span></div><div class="nm">${sd.name}</div><div class="srow">${icons}</div></div>`;
     }
     h += '</div>';
@@ -750,7 +750,7 @@
         <button class="btn warn" data-act="quit">退出小窗</button>
       </div>
       <div class="hint">全局热键 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> 收起 / 展开。<br>关闭小窗不会丢进度，下次打开会按离线时间结算。NEKO 退出时小窗会跟着关。</div>
-      <div class="hint">星屑小窝 v1.8 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
+      <div class="hint">星屑小窝 v1.8.1 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
   }
 
   /** 把外观设置发给宿主（调窗口大小、位置、透明度） */

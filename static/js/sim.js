@@ -72,7 +72,7 @@
       dishes: { carrot_cake: 1 },
       settings: {
         autoSow: 'carrot', autoFert: true, snap: true, brush: 'carrot', tab: 'farm', open: true, theme: 'sky',
-        zen: false, sfx: false,
+        zen: false, sfx: false, ambient: false, ambientVol: 35, ambientMode: 'auto',
         env: { time: 'auto', weather: 'auto' },
         win: { h: SN.DEFAULT_H, wp: 100, al: 'left', op: 100, ui: 100, zoom: 100 },
         tv: { size: 'm', al: 'center', lift: 212 },
@@ -338,6 +338,9 @@
     S.settings.theme = SN.THEMES[st.theme] ? st.theme : 'sky';
     S.settings.zen = !!st.zen;
     S.settings.sfx = !!st.sfx;
+    S.settings.ambient = !!st.ambient;
+    S.settings.ambientVol = clamp(Math.round(num(st.ambientVol, 35)), 0, 100);
+    S.settings.ambientMode = SN.AMBIENT_MODES && SN.AMBIENT_MODES[st.ambientMode] ? st.ambientMode : 'auto';
     const evc = st.env && typeof st.env === 'object' ? st.env : {};
     S.settings.env = {
       time: SN.ENV_TIMES && SN.ENV_TIMES[evc.time] ? evc.time : 'auto',
@@ -932,6 +935,9 @@
         let ck = 'idle';
         if (curEnv.weather === 'rain' && rnd() < 0.5) ck = 'weather_rain';
         else if (curEnv.weather === 'snow' && rnd() < 0.55) ck = 'weather_snow';
+        else if (curEnv.weather === 'maple' && rnd() < 0.55) ck = 'weather_maple';
+        else if (curEnv.weather === 'rainbow' && rnd() < 0.6) ck = 'weather_rainbow';
+        else if (curEnv.weather === 'aurora' && rnd() < 0.65) ck = 'weather_aurora';
         else if (curEnv.time === 'night' && rnd() < 0.45) ck = 'weather_night';
         SN.say(d, ck);
       }
@@ -1021,11 +1027,14 @@
       const m = d.getMonth() + 1;
       const winter = (m === 12 || m === 1 || m === 2);
       const spring = (m >= 3 && m <= 5);
+      const autumn = (m >= 9 && m <= 11);
       const table = winter
-        ? ['snow', 'clear', 'snow', 'clear', 'snow', 'rain', 'snow', 'sakura']
+        ? ['snow', 'clear', 'snow', 'aurora', 'snow', 'rain', 'rainbow', 'snow']
         : spring
-          ? ['clear', 'sakura', 'clear', 'rain', 'sakura', 'clear', 'rain', 'sakura']
-          : ['clear', 'clear', 'rain', 'clear', 'sakura', 'clear', 'rain', 'clear'];
+          ? ['clear', 'sakura', 'clear', 'rain', 'rainbow', 'sakura', 'clear', 'aurora']
+          : autumn
+            ? ['maple', 'clear', 'maple', 'rain', 'rainbow', 'maple', 'clear', 'aurora']
+            : ['clear', 'clear', 'rain', 'rainbow', 'sakura', 'maple', 'clear', 'aurora'];
       weather = table[((slot % table.length) + table.length) % table.length];
     }
     return { time, weather };
@@ -1058,7 +1067,7 @@
     const emit = env.emit || (() => {});
     const curEnv = env.headless ? null : SN.resolveEnv(S);
     const raining = !!(curEnv && curEnv.weather === 'rain');
-    const sakura = !!(curEnv && curEnv.weather === 'sakura');
+    const moodyW = curEnv ? (curEnv.weather === 'rainbow' ? 0.55 : (curEnv.weather === 'sakura' || curEnv.weather === 'maple' || curEnv.weather === 'aurora') ? 0.35 : 0) : 0;
     for (const it of S.items) {
       if (it.t === 'plot') {
         if (raining && it.crop && it.water < SN.WATER_MAX) it.water = Math.min(SN.WATER_MAX, it.water + dt * 14);
@@ -1068,7 +1077,7 @@
       if (it._say && (it._say.t -= dt) <= 0) it._say = null;
     }
     for (const d of S.dangos) {
-      if (sakura && !d.inHouse) d.mood = Math.min(100, (d.mood ?? 85) + dt * 0.35);
+      if (moodyW > 0 && !d.inHouse) d.mood = Math.min(100, (d.mood ?? 85) + dt * moodyW);
       stepDango(S, d, dt, env, emit);
     }
     if (S.cheerBuff && S.cheerBuff.t > 0) S.cheerBuff.t = Math.max(0, S.cheerBuff.t - dt);
@@ -1955,6 +1964,9 @@
       if (env && env.weather === 'sakura' && k === 'sakura') w *= 3;
       if (env && env.weather === 'snow' && k === 'frost') w *= 3;
       if (env && env.weather === 'rain' && k === 'raindrop') w *= 3;
+      if (env && env.weather === 'maple' && k === 'amber') w *= 3.2;
+      if (env && env.weather === 'rainbow' && (SN.BUGS[k].rarity === 'SR' || SN.BUGS[k].rarity === 'UR')) w *= 1.45;
+      if (env && env.weather === 'aurora' && (k === 'nebula' || k === 'star_dragonfly' || k === 'firefly_queen')) w *= 3;
       if (env && env.time === 'dusk' && k === 'amber') w *= 2.5;
       if (env && env.time === 'night' && k === 'moonmoth') w *= 4;
       if (env && env.time === 'night' && k === 'firefly_queen') w *= 3;
@@ -1979,7 +1991,8 @@
       b.y = clamp(b.by + Math.sin(b.ph * 0.7) * 14, minY, maxY);
       if (b.t >= b.ttl || b.x < -30 || b.x > maxX + 40) S.bugs.splice(i, 1);
     }
-    S._bugCd = (S._bugCd == null ? 6 : S._bugCd) - dt;
+    const cdScale = (env && env.weather === 'rainbow') ? 1.35 : 1.0;
+    S._bugCd = (S._bugCd == null ? 6 : S._bugCd) - dt * cdScale;
     if (S._bugCd <= 0 && S.bugs.length < 2) {
       S._bugCd = 15 + rnd() * 14;
       const fromLeft = rnd() < 0.5;

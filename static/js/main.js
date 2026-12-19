@@ -109,6 +109,16 @@
     SN.Shape.start(canvas);
     requestAnimationFrame(() => requestAnimationFrame(() => SN.Shape.now && SN.Shape.now()));
 
+    // 窗口隐藏 / 最小化时自动暂停高频渲染循环，零 GPU 浪费；恢复可见时丝滑接续！
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { lastFrame = performance.now(); }
+    });
+    // 浏览器音频策略：首次任意点击时按保存偏好自动激活治愈环境白噪音
+    addEventListener('pointerdown', () => {
+      if (S && S.settings && S.settings.ambient && SN.SFX && SN.SFX.syncAmbient) {
+        SN.SFX.syncAmbient(S, SN.resolveEnv ? SN.resolveEnv(S) : null);
+      }
+    }, { once: true });
     setInterval(simStep, 100);
     requestAnimationFrame(frame);
     setInterval(() => { if (dirty || performance.now() - lastSave > 20000) SN.saveNow(); }, 4000);
@@ -157,6 +167,7 @@
 
   let lastFrame = performance.now();
   function frame(now) {
+    if (document.hidden) { requestAnimationFrame(frame); return; }
     const dt = Math.min(0.1, (now - lastFrame) / 1000);
     lastFrame = now;
     R.update(dt);

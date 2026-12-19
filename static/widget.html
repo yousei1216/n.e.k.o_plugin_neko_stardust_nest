@@ -137,13 +137,13 @@
   .hdelta.star { background: var(--rare-bg); color: #a82280; }
   #hud span { display: inline-flex; align-items: center; }
   #hud b { font-weight: 800; }
-  #hud-room, #hud-tv, #hud-exp, #hud-daily, #hud-aqua, #hud-merch, #hud-env, #hud-zen { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--bd);
+  #hud-room, #hud-tv, #hud-exp, #hud-daily, #hud-aqua, #hud-merch, #hud-env, #hud-photo, #hud-zen { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--bd);
               background: var(--tab-bg); color: var(--txt); display: flex; align-items: center; justify-content: center;
               cursor: pointer; pointer-events: auto; box-shadow: 0 3px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.65);
               transition: transform .18s cubic-bezier(.34,1.56,.64,1), border-color .15s, background .18s; padding: 0; font-size: 15px; line-height: 1; }
-  #hud-room:hover, #hud-tv:hover, #hud-exp:hover, #hud-daily:hover, #hud-aqua:hover, #hud-merch:hover, #hud-env:hover, #hud-zen:hover { transform: translateY(-2px) scale(1.07); border-color: var(--accent-bd); }
-  #hud-room:active, #hud-tv:active, #hud-exp:active, #hud-daily:active, #hud-aqua:active, #hud-merch:active, #hud-env:active, #hud-zen:active { transform: scale(.92); }
-  #hud-tv.on, #hud-exp.on, #hud-daily.on, #hud-aqua.on, #hud-merch.on, #hud-zen.on { background: var(--accent-bg); color: var(--accent-txt); border-color: var(--accent-bd); }
+  #hud-room:hover, #hud-tv:hover, #hud-exp:hover, #hud-daily:hover, #hud-aqua:hover, #hud-merch:hover, #hud-env:hover, #hud-photo:hover, #hud-zen:hover { transform: translateY(-2px) scale(1.07); border-color: var(--accent-bd); }
+  #hud-room:active, #hud-tv:active, #hud-exp:active, #hud-daily:active, #hud-aqua:active, #hud-merch:active, #hud-env:active, #hud-photo:active, #hud-zen:active { transform: scale(.92); }
+  #hud-tv.on, #hud-exp.on, #hud-daily.on, #hud-aqua.on, #hud-merch.on, #hud-env.on, #hud-photo.on, #hud-zen.on { background: var(--accent-bg); color: var(--accent-txt); border-color: var(--accent-bd); }
   #hud-room svg, #hud-tv svg, #hud-zen svg { width: 17px; height: 17px; }
   #hud-exp .rbadge, #hud-daily .rbadge, #hud-aqua .rbadge, #hud-merch .rbadge { position: absolute; right: -4px; top: -4px; min-width: 15px; height: 15px; padding: 0 3px;
                      border-radius: 999px; background: linear-gradient(135deg,#ff9848,#ff5a88); color: #fff;
@@ -448,6 +448,24 @@
   .rcard:hover { border-color: var(--bd); transform: translateY(-1px); }
   .rcard .ri { flex: 1; min-width: 0; } .rcard .nm { font-weight: 800; font-size: 12px; } .rcard .sub { font-size: 10.5px; color: var(--sub); }
   .rcard .rbtns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  /* ================= 快捷天气 & 白噪音浮层 + 明信片相机 ================= */
+  #weather-pop { position: absolute; left: 12px; top: calc(50px * var(--s)); transform: scale(var(--s)); transform-origin: top left;
+                 width: 404px; padding: 9px 11px; background: var(--panel-bg); border: 2.2px solid var(--bd); border-radius: 18px;
+                 box-shadow: 0 5px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.65); z-index: 9; color: var(--txt); }
+  #weather-pop span, #weather-pop button { white-space: nowrap; }
+  #weather-pop .wphd { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  #weather-pop .wphd b { font-size: 12.5px; flex: 1; }
+  .wpgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 7px; }
+  .wpchip { padding: 4px 3px; border: 1.6px solid var(--bd-soft); border-radius: 11px; background: var(--card-bg); color: var(--txt);
+            font: 700 11px/1.25 "Microsoft YaHei UI",sans-serif; cursor: pointer; text-align: center; transition: transform .15s, border-color .15s; }
+  .wpchip:hover { transform: translateY(-1px); border-color: var(--bd); }
+  .wpchip.on { background: var(--accent-bg); color: var(--accent-txt); border-color: var(--accent-bd); }
+  #photo-modal { width: 520px; height: 264px; }
+  #photo-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; overflow: hidden; }
+  #photo-preview { flex: 1; min-height: 0; border-radius: 12px; border: 2px solid var(--bd); background: var(--chip-bg);
+                   display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #photo-preview img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 9px; }
+  .photo-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -466,12 +484,14 @@
   <button id="hud-aqua" class="solid" title="星光水族馆（放养钓到的奇幻水产、喂食点泡泡收收益！）">🐠<span class="rbadge" id="hud-aqua-n" hidden>0</span></button>
   <button id="hud-merch" class="solid" title="星海旅商猫（定时来访 · 高价特需订单、7折特惠与奇遇！）">🛒<span class="rbadge" id="hud-merch-n" hidden>!</span></button>
   <button id="hud-daily" class="solid" title="来访小礼、今日 3 件小事与荣誉里程碑">🎁<span class="rbadge" id="hud-daily-n" hidden>1</span></button>
-  <button id="hud-env" class="solid" title="快捷切换天气（自动 / 飞雪 / 小雨 / 樱风 / 晴朗）">🌤️</button>
+  <button id="hud-env" class="solid" title="四季气象与治愈白噪音（7 种童话天气 + 昼夜切换 + 柔雨/炉火/微风白噪音）">🌤️</button>
+  <button id="hud-photo" class="solid" title="小窝明信片相机（一键导出高清绘本纪念照 PNG！）">📷</button>
   <button id="hud-zen" class="solid" title="专注 / 安静模式（一键极简挂机，只留治愈风景）">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
   </button>
 </div>
 <button id="zen-exit" class="solid" hidden title="退出专注模式（Esc 也可退出）">🌙 专注中 · 点此恢复</button>
+<div id="weather-pop" class="solid" hidden></div>
 <div id="tv-bar" class="solid" hidden>
   <div class="tvhd">
     <b>📺 猫耳小电视</b>
@@ -554,17 +574,29 @@
     <div id="mem-grid"></div>
   </div>
 </div>
+<div id="photo-modal" class="cmodal solid" hidden>
+  <div class="cm-hd">
+    <b>📷 星屑小窝 · 纪念明信片</b>
+    <span class="cm-st">选一张喜欢的童话天空底色，导出高清 PNG！</span>
+    <button class="btn sm on" id="photo-save-btn">💾 保存明信片</button>
+    <button class="cm-x" id="photo-close-btn">✕</button>
+  </div>
+  <div id="photo-body">
+    <div class="photo-row" id="photo-skies"></div>
+    <div id="photo-preview"></div>
+  </div>
+</div>
 <div id="panel" class="solid" hidden></div>
 <div id="tabs"></div>
 
-<script src="assets/atlas.js?v=140"></script>
-<script src="js/data.js?v=140"></script>
-<script src="js/sfx.js?v=140"></script>
-<script src="js/sim.js?v=140"></script>
-<script src="js/render.js?v=140"></script>
-<script src="js/ui.js?v=140"></script>
-<script src="js/bridge.js?v=140"></script>
-<script src="js/neko.js?v=140"></script>
-<script src="js/main.js?v=140"></script>
+<script src="assets/atlas.js?v=150"></script>
+<script src="js/data.js?v=150"></script>
+<script src="js/sfx.js?v=150"></script>
+<script src="js/sim.js?v=150"></script>
+<script src="js/render.js?v=150"></script>
+<script src="js/ui.js?v=150"></script>
+<script src="js/bridge.js?v=150"></script>
+<script src="js/neko.js?v=150"></script>
+<script src="js/main.js?v=150"></script>
 </body>
 </html>

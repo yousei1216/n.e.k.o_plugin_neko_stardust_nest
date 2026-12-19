@@ -1,6 +1,6 @@
 [project]
 name = "neko_stardust_nest"
-version = "1.4.0"
+version = "1.5.0"
 description = "星屑小窝 —— N.E.K.O 桌面置顶团灵养成小窝 + 猫耳 B 站小电视插件"
 requires-python = ">=3.11"
 dependencies = []

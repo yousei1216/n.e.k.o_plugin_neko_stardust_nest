@@ -10,6 +10,7 @@
   R.dpr = 1; R.VW = 0; R.VH = 0; R.zoom = 1; R.oy = 0;
   R.fx = [];
   R.roomFx = [];
+  R.prints = [];
   R.clouds = [];
   R.puddles = [];
   R.wDrops = [];
@@ -18,6 +19,7 @@
   R._nextStarIn = 8;
   R._envKey = '';
   R._bubbles = null;
+  R._lastHoverFx = 0;
   R.t = 0;
   R.toWorld = (sx, sy) => ({ x: sx / (R.zoom || 1), y: (sy - (R.oy || 0)) / (R.zoom || 1) });
   R.toScreen = (wx, wy) => ({ x: wx * (R.zoom || 1), y: (R.oy || 0) + wy * (R.zoom || 1) });
@@ -29,7 +31,7 @@
       const im = new Image();
       im.onload = () => res();
       im.onerror = () => { console.warn('missing sprite', k); res(); };
-      im.src = `assets/img/${k}.png?v=140`;
+      im.src = `assets/img/${k}.png?v=150`;
       IMGS[k] = im;
     })));
   };
@@ -51,7 +53,8 @@
     R.resize();
     addEventListener('resize', R.resize);
     const r = mulberry(7);
-    for (let i = 0; i < 6; i++) R.clouds.push({ x: r() * R.VW, y: 4 + r() * 30, s: 0.55 + r() * 0.5, v: 3 + r() * 5 });
+    const cKinds = ['decor_cloud', 'decor_cloud_cat', 'decor_cloud', 'decor_cloud_rainbow', 'decor_cloud_cat', 'decor_cloud'];
+    for (let i = 0; i < 6; i++) R.clouds.push({ x: r() * R.VW, y: 4 + r() * 28, s: 0.56 + r() * 0.44, v: 3 + r() * 5, k: cKinds[i % cKinds.length] });
   };
 
   R.hillY = (x) => SN.GROUND_TOP + 5 * Math.sin(x / 170 + 0.6) + 3 * Math.sin(x / 61 + 2.0) + 1.5 * Math.sin(x / 23);
@@ -88,10 +91,13 @@
     const rnd = mulberry(1234);
     const isSnow = env.weather === 'snow';
     const isRain = env.weather === 'rain';
+    const isMaple = env.weather === 'maple';
+    const isRainbow = env.weather === 'rainbow';
+    const isAurora = env.weather === 'aurora';
     const isDusk = env.time === 'dusk';
     const isNight = env.time === 'night';
 
-    // 草地 / 雪地主体
+    // 草地 / 雪地 / 金秋草地主体
     c.beginPath();
     c.moveTo(0, R.hillY(0));
     for (let x = 0; x <= W; x += 4) c.lineTo(x, R.hillY(x));
@@ -101,6 +107,9 @@
       if (isNight) { grd.addColorStop(0, '#c6dcf5'); grd.addColorStop(0.4, '#a8c6e8'); grd.addColorStop(1, '#8badcf'); }
       else if (isDusk) { grd.addColorStop(0, '#fff2ee'); grd.addColorStop(0.42, '#f2dde8'); grd.addColorStop(1, '#d8cbe6'); }
       else { grd.addColorStop(0, '#fafdff'); grd.addColorStop(0.38, '#e8f4ff'); grd.addColorStop(1, '#cde2fa'); }
+    } else if (isMaple) {
+      if (isNight) { grd.addColorStop(0, '#997a54'); grd.addColorStop(0.4, '#7d6044'); grd.addColorStop(1, '#634b38'); }
+      else { grd.addColorStop(0, '#edd082'); grd.addColorStop(0.38, '#d9b56a'); grd.addColorStop(1, '#be9654'); }
     } else if (isRain) {
       if (isNight) { grd.addColorStop(0, '#5d8e7e'); grd.addColorStop(0.4, '#4c7970'); grd.addColorStop(1, '#3d6464'); }
       else if (isDusk) { grd.addColorStop(0, '#a6be7d'); grd.addColorStop(0.4, '#87a46e'); grd.addColorStop(1, '#6a8a63'); }
@@ -113,8 +122,8 @@
     c.fillStyle = grd; c.fill();
     c.save(); c.clip();
 
-    // 优先使用无缝镜像平铺的手绘草地 / 飞雪贴图，质感彻底告别代码感！
-    const gTex = isSnow ? IMGS.ground_snow : IMGS.ground_grass;
+    // 优先使用无缝镜像平铺的手绘草地 / 飞雪 / 金秋贴图，质感彻底告别代码感！
+    const gTex = isSnow ? IMGS.ground_snow : isMaple ? IMGS.ground_autumn : IMGS.ground_grass;
     if (gTex && gTex.complete && gTex.naturalWidth > 0) {
       const gh = Math.max(180, H - SN.GROUND_TOP + 24);
       const gw = Math.round(gh * (gTex.naturalWidth / gTex.naturalHeight));
@@ -133,6 +142,19 @@
           c.fillStyle = rnd() < 0.5 ? 'rgba(255,196,222,0.85)' : 'rgba(255,228,240,0.85)';
           c.beginPath(); c.ellipse(0, 0, 3.6, 1.9, 0, 0, 6.3); c.fill(); c.restore();
         }
+      } else if (isRainbow) {
+        // 雨后清新露珠微光
+        for (let i = 0; i < W / 54; i++) {
+          const px = rnd() * W, py = R.hillY(px) + 14 + rnd() * (H - SN.GROUND_TOP - 22);
+          c.fillStyle = 'rgba(255,255,255,0.68)';
+          c.beginPath(); c.arc(px, py, 1.8, 0, 6.3); c.fill();
+        }
+      } else if (isAurora) {
+        const ag = c.createLinearGradient(0, gy, W, gy + gh);
+        ag.addColorStop(0, 'rgba(72, 232, 206, 0.20)');
+        ag.addColorStop(0.5, 'rgba(138, 126, 255, 0.22)');
+        ag.addColorStop(1, 'rgba(255, 146, 224, 0.18)');
+        c.fillStyle = ag; c.fillRect(0, gy, W, gh + 20);
       }
     } else {
       // 斑驳的地表纹理 / 柔软雪丘（手绘贴图未就绪时的矢量兜底）
@@ -211,11 +233,11 @@
     c.lineJoin = 'round';
     c.beginPath(); c.moveTo(0, R.hillY(0));
     for (let x = 0; x <= W; x += 4) c.lineTo(x, R.hillY(x));
-    c.strokeStyle = isSnow ? '#5c7ea8' : NAVY; c.lineWidth = 3.4; c.stroke();
+    c.strokeStyle = isSnow ? '#5c7ea8' : isMaple ? '#7a4d2c' : isAurora ? '#3c5385' : NAVY; c.lineWidth = 3.4; c.stroke();
     c.beginPath(); c.moveTo(0, R.hillY(0) + 3.5);
     for (let x = 0; x <= W; x += 4) c.lineTo(x, R.hillY(x) + 3.5);
-    c.strokeStyle = isSnow ? 'rgba(255,255,255,0.95)' : (isNight ? 'rgba(186,232,255,0.45)' : 'rgba(235,255,200,0.75)');
-    c.lineWidth = isSnow ? 4.2 : 2; c.stroke();
+    c.strokeStyle = isSnow ? 'rgba(255,255,255,0.95)' : isMaple ? 'rgba(255,236,174,0.82)' : isAurora ? 'rgba(136,245,232,0.78)' : (isNight ? 'rgba(186,232,255,0.45)' : 'rgba(235,255,200,0.75)');
+    c.lineWidth = isSnow ? 4.2 : 2.2; c.stroke();
     R.ground = g;
   }
   R.rebuildGround = () => buildGround();
@@ -523,53 +545,96 @@
       if (ek !== R._envKey) {
         buildGround(env);
         R.wDrops = [];
-        if (env.time === 'night') R._nextStarIn = Math.min(R._nextStarIn, 6);
+        R.prints = [];
+        if (env.time === 'night' || env.weather === 'aurora') R._nextStarIn = Math.min(R._nextStarIn, 4);
+        if (SN.SFX && SN.SFX.syncAmbient) SN.SFX.syncAmbient(R.S, env);
       }
-      // 天气降水 / 飘雪 / 樱花粒子池（轻量化，≤ 68 颗）
-      const wantN = env.weather === 'rain' ? 58 : env.weather === 'snow' ? 52 : env.weather === 'sakura' ? 24 : 0;
+      // 团灵生活细节：走路留雪地小爪印 / 雨天脚边水波 + 冬日呼出温暖小白雾！
+      for (const d of R.S.dangos) {
+        if (d.inHouse || d.st === 'held' || d.st === 'fly') continue;
+        const moving = d.st === 'walk' || d.st === 'wander' || d.st === 'go_home' || d.st === 'go_watch';
+        if (moving) {
+          d._stepAcc = (d._stepAcc || 0) + dt;
+          if (d._stepAcc >= 0.42) {
+            d._stepAcc = 0;
+            if (env.weather === 'snow') {
+              R.prints.push({ k: 'paw', x: d.x + (Math.random() * 8 - 4), y: d.y - 2, t: 0, ttl: 4.5 });
+              if (R.prints.length > 48) R.prints.shift();
+            } else if (env.weather === 'rain' && Math.random() < 0.65) {
+              R.fx.push({ k: 'ripple', x: d.x, y: d.y - 1, maxR: 11, ttl: 0.55, t: 0 });
+            } else if (env.weather === 'maple' && Math.random() < 0.35) {
+              R.fx.push({ k: 'spark', x: d.x, y: d.y - 4, vx: (Math.random() - 0.5) * 18, vy: -12, ttl: 0.65, t: 0, s: 0.12 });
+            }
+          }
+        }
+        if (env.weather === 'snow') {
+          d._breathCd = (d._breathCd == null ? (1.5 + Math.random() * 3.5) : d._breathCd) - dt;
+          if (d._breathCd <= 0) {
+            d._breathCd = 3.4 + Math.random() * 3.6;
+            R.fx.push({ k: 'breath', x: d.x + (d.dir || 1) * 12, y: d.y - 22, vx: (d.dir || 1) * 9, vy: -11, ttl: 1.25, t: 0, s: 4.2 });
+          }
+        }
+      }
+      for (let i = R.prints.length - 1; i >= 0; i--) {
+        R.prints[i].t += dt;
+        if (R.prints[i].t >= R.prints[i].ttl) R.prints.splice(i, 1);
+      }
+
+      // 7 种天气景深分层粒子池（轻量化，≤ 68 颗，含手绘冰晶雪花与红枫/金银杏落叶！）
+      const wantN = env.weather === 'rain' ? 60 : env.weather === 'snow' ? 54 : env.weather === 'sakura' ? 30
+        : env.weather === 'maple' ? 28 : env.weather === 'rainbow' ? 22 : env.weather === 'aurora' ? 30 : 0;
       const maxX = Math.max(400, worldW - SN.TAB_W);
       while (R.wDrops.length < wantN) {
+        const idx = R.wDrops.length;
         R.wDrops.push({
           x: Math.random() * maxX,
           y: SN.GROUND_TOP - 28 + Math.random() * (worldH - SN.GROUND_TOP + 28),
-          sp: 0.7 + Math.random() * 0.7,
+          sp: 0.65 + Math.random() * 0.75,
           sz: 1.8 + Math.random() * 2.8,
           ph: Math.random() * 6.3,
+          kind: idx % 3,
         });
       }
       if (R.wDrops.length > wantN) R.wDrops.length = wantN;
+      const gust = Math.sin(R.t * 0.55) * 14;
       for (const p of R.wDrops) {
         if (env.weather === 'rain') {
-          p.x -= 48 * p.sp * dt; p.y += 280 * p.sp * dt;
+          p.x -= (52 + gust * 0.4) * p.sp * dt; p.y += 290 * p.sp * dt;
           if (p.y > worldH) {
+            if (Math.random() < 0.22) R.fx.push({ k: 'drop', x: p.x, y: worldH - 4 - Math.random() * 18, vx: (Math.random() - 0.5) * 28, vy: -42 - Math.random() * 24, ttl: 0.34, t: 0 });
             p.y = Math.max(SN.GROUND_TOP - 16, R.hillY(p.x) - 10);
             p.x = Math.random() * maxX;
           }
         } else if (env.weather === 'snow') {
-          p.ph += dt * (1.2 + p.sp * 0.6);
-          p.x += (Math.sin(p.ph) * 18 - 8) * dt;
-          p.y += (24 + 26 * p.sp) * dt;
+          p.ph += dt * (1.1 + p.sp * 0.7);
+          p.x += (Math.sin(p.ph) * 20 - 8 + gust * 0.5) * dt;
+          p.y += (20 + 24 * p.sp) * dt;
           if (p.y > worldH) { p.y = Math.max(8, SN.GROUND_TOP - 24); p.x = Math.random() * maxX; }
           if (p.x < 0) p.x += maxX; else if (p.x > maxX) p.x -= maxX;
-        } else if (env.weather === 'sakura') {
-          p.ph += dt * 1.8;
-          p.x += (22 + Math.sin(p.ph) * 14) * p.sp * dt;
-          p.y += (18 + 14 * p.sp) * dt;
-          if (p.y > worldH || p.x > maxX) { p.y = Math.max(8, SN.GROUND_TOP - 22); p.x = Math.random() * maxX * 0.9; }
+        } else if (env.weather === 'sakura' || env.weather === 'maple') {
+          p.ph += dt * (env.weather === 'maple' ? 1.55 : 1.9);
+          p.x += (24 + Math.sin(p.ph) * 18 + gust * 0.65) * p.sp * dt;
+          p.y += (16 + 15 * p.sp) * dt;
+          if (p.y > worldH || p.x > maxX) { p.y = Math.max(8, SN.GROUND_TOP - 22); p.x = Math.random() * maxX * 0.85; }
+        } else if (env.weather === 'rainbow' || env.weather === 'aurora') {
+          p.ph += dt * (1.4 + p.sp * 0.5);
+          p.x += Math.cos(p.ph * 0.7) * 12 * dt;
+          p.y -= (6 + 8 * p.sp) * dt;
+          if (p.y < SN.GROUND_TOP - 6) { p.y = worldH - 6 - Math.random() * 24; p.x = Math.random() * maxX; }
         }
       }
-      // 雨天水坑自然泛起波纹
-      if (env.weather === 'rain' && R.puddles.length && Math.random() < dt * 4.5) {
+      // 雨天水坑自然泛起波纹 + 偶发雨花微滴
+      if (env.weather === 'rain' && R.puddles.length && Math.random() < dt * 5.2) {
         const pd = R.puddles[(Math.random() * R.puddles.length) | 0];
         R.fx.push({
           k: 'ripple',
           x: pd.x + (Math.random() * 1.4 - 0.7) * pd.rx,
           y: pd.y + (Math.random() * 1.2 - 0.6) * pd.ry,
-          maxR: 9 + Math.random() * 7, ttl: 0.7, t: 0,
+          maxR: 10 + Math.random() * 8, ttl: 0.75, t: 0,
         });
       }
-      // 星夜萤火虫
-      const wantFF = env.time === 'night' ? 14 : 0;
+      // 星夜 / 极光萤火虫
+      const wantFF = env.weather === 'aurora' ? 22 : env.time === 'night' ? 14 : 0;
       while (R.fireflies.length < wantFF) {
         R.fireflies.push({
           x: 24 + Math.random() * Math.max(200, maxX - 48),
@@ -583,15 +648,15 @@
         ff.x += Math.cos(ff.ph * 0.7) * 12 * dt;
         ff.y += Math.sin(ff.ph * 1.1) * 7 * dt;
       }
-      // 星夜许愿流星：每隔 38~65 秒划过天际，点击即可许愿！
-      if (env.time === 'night') {
+      // 星夜 / 极光许愿流星：星夜 38~65 秒一颗，极光星雨天象每 9~15 秒高频降临！
+      if (env.time === 'night' || env.weather === 'aurora') {
         if (R.star) {
           R.star.t += dt;
           R.star.x += R.star.vx * dt;
           R.star.y += R.star.vy * dt;
           if (R.star.t >= R.star.ttl || R.star.wished) R.star = null;
         } else if ((R._nextStarIn -= dt) <= 0) {
-          R._nextStarIn = 38 + Math.random() * 27;
+          R._nextStarIn = env.weather === 'aurora' ? (9 + Math.random() * 6) : (38 + Math.random() * 27);
           const sx = 80 + Math.random() * Math.max(200, maxX * 0.55);
           R.star = { x: sx, y: Math.max(18, SN.GROUND_TOP - 52), vx: 115 + Math.random() * 35, vy: 18 + Math.random() * 10, t: 0, ttl: 4.8, wished: false };
         }
@@ -623,11 +688,56 @@
     ctx.save();
     ctx.translate(0, oy);
     ctx.scale(z, z);
-    // 云（飘在天空里，天空本来是透明的 → 它们会成为「凸出来」的轮廓）
+    // 天空天体挂件（微笑太阳 / 挂星弯月 / 雨后手绘彩虹桥）+ 多样造型手绘云（猫耳云/彩虹云）
     const curEnv = SN.resolveEnv ? SN.resolveEnv(S) : { time: 'day', weather: 'clear' };
-    const cloudFilter = curEnv.time === 'night' ? 'brightness(0.76) hue-rotate(12deg)' : curEnv.time === 'dusk' ? 'sepia(0.18) saturate(1.15)' : undefined;
-    for (const c of R.clouds) spr('decor_cloud', c.x, c.y + 50 * c.s, { s: c.s, filter: cloudFilter });
+    drawSkyProps(ctx, curEnv, t, WW, WH);
+    const cloudFilter = curEnv.time === 'night' || curEnv.weather === 'aurora' ? 'brightness(0.76) hue-rotate(12deg)' : curEnv.time === 'dusk' || curEnv.weather === 'maple' ? 'sepia(0.18) saturate(1.18)' : undefined;
+    for (let ci = 0; ci < R.clouds.length; ci++) {
+      const c = R.clouds[ci];
+      let ck = c.k || 'decor_cloud';
+      if (curEnv.weather === 'rainbow' && ci % 2 === 1 && IMGS.decor_cloud_rainbow) ck = 'decor_cloud_rainbow';
+      else if (ck === 'decor_cloud_rainbow' && curEnv.weather === 'rain') ck = 'decor_cloud';
+      if (!IMGS[ck]) ck = 'decor_cloud';
+      const cy = ck === 'decor_cloud' ? c.y + 50 * c.s : c.y + 28 * c.s;
+      spr(ck, c.x, cy, { s: c.s, filter: cloudFilter });
+    }
     if (R.ground) ctx.drawImage(R.ground, 0, 0, WW, WH);
+
+    // 极光星雨：草地上沿流淌柔光极光丝带（严格限制在草地内，不干扰透明天空轮廓！）
+    if (curEnv.weather === 'aurora') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, R.hillY(0));
+      for (let x = 0; x <= WW; x += 12) ctx.lineTo(x, R.hillY(x));
+      ctx.lineTo(WW, WH); ctx.lineTo(0, WH); ctx.closePath(); ctx.clip();
+      for (let b = 0; b < 3; b++) {
+        const yOff = SN.GROUND_TOP + 8 + b * 14;
+        const gr = ctx.createLinearGradient(0, yOff, WW, yOff + 40);
+        const h1 = (155 + b * 45 + t * 14) % 360;
+        const h2 = (265 + b * 35 + t * 18) % 360;
+        gr.addColorStop(0, `hsla(${h1}, 88%, 72%, 0.16)`);
+        gr.addColorStop(0.5, `hsla(${h2}, 85%, 76%, 0.20)`);
+        gr.addColorStop(1, `hsla(${h1}, 88%, 72%, 0.14)`);
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.moveTo(0, yOff - 12);
+        for (let x = 0; x <= WW; x += 28) ctx.lineTo(x, yOff + Math.sin(x / 130 + t * 1.1 + b * 1.8) * 11);
+        ctx.lineTo(WW, yOff + 48); ctx.lineTo(0, yOff + 48); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 雪地小爪印（随时间淡出）
+    if (R.prints.length) {
+      ctx.save();
+      for (const pr of R.prints) {
+        const a = Math.max(0, 1 - pr.t / pr.ttl) * 0.42;
+        ctx.fillStyle = `rgba(118, 152, 198, ${a})`;
+        ctx.beginPath(); ctx.ellipse(pr.x, pr.y, 4.2, 2.2, 0, 0, 6.3); ctx.fill();
+        ctx.beginPath(); ctx.arc(pr.x - 3.2, pr.y - 2.6, 1.3, 0, 6.3); ctx.arc(pr.x, pr.y - 3.4, 1.3, 0, 6.3); ctx.arc(pr.x + 3.2, pr.y - 2.6, 1.3, 0, 6.3); ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // 建造模式：网格
     if (UI.building) {
@@ -815,8 +925,43 @@
     ctx.restore();
   };
 
+  function drawSkyProps(ctx, env, t, WW, WH) {
+    // 1. 微笑暖阳 / 挂星弯月（手绘实体精灵挂在天空里，柔光底晕 alpha<=0.38 不干扰异形窗口轮廓）
+    const sx = Math.min(WW - SN.TAB_W - 210, Math.max(380, Math.round(WW * 0.44)));
+    const isNightSky = env.time === 'night' || env.weather === 'aurora';
+    if (isNightSky && IMGS.sky_moon && G.ATLAS.sky_moon) {
+      const sy = Math.max(36, SN.GROUND_TOP - 48) + Math.sin(t * 1.1) * 3;
+      ctx.save();
+      const gr = ctx.createRadialGradient(sx, sy, 6, sx, sy, 48);
+      gr.addColorStop(0, 'rgba(255, 248, 198, 0.36)'); gr.addColorStop(1, 'rgba(255, 248, 198, 0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, 48, 0, 6.3); ctx.fill();
+      ctx.restore();
+      spr('sky_moon', sx, sy, { s: 0.92, rot: Math.sin(t * 0.7) * 0.06 });
+    } else if (!isNightSky && env.weather !== 'rain' && IMGS.sky_sun && G.ATLAS.sky_sun) {
+      const isDusk = env.time === 'dusk';
+      const sy = Math.max(36, SN.GROUND_TOP - (isDusk ? 34 : 46)) + Math.sin(t * 1.2) * 2.5;
+      ctx.save();
+      const gr = ctx.createRadialGradient(sx, sy, 8, sx, sy, 52);
+      gr.addColorStop(0, isDusk ? 'rgba(255, 178, 118, 0.36)' : 'rgba(255, 238, 152, 0.36)');
+      gr.addColorStop(1, 'rgba(255, 238, 152, 0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, 52, 0, 6.3); ctx.fill();
+      ctx.restore();
+      spr('sky_sun', sx, sy, {
+        s: 0.94, rot: Math.sin(t * 0.8) * 0.07,
+        filter: isDusk ? 'sepia(0.25) saturate(1.45) hue-rotate(-14deg)' : undefined,
+      });
+    }
+    // 2. 🌈 雨后手绘童话彩虹桥（双云端立在草地上沿后方，完整露出圆弧彩虹顶！）
+    if (env.weather === 'rainbow' && IMGS.sky_rainbow && G.ATLAS.sky_rainbow) {
+      const rx = Math.max(260, Math.min(WW - SN.TAB_W - 220, Math.round((WW - SN.TAB_W) * 0.56)));
+      const ry = R.hillY(rx) + 26;
+      const sc = Math.min(0.84, Math.max(0.68, (SN.GROUND_TOP - 2) / 132));
+      spr('sky_rainbow', rx, ry + Math.sin(t * 1.1) * 1.5, { s: sc, alpha: 0.96 });
+    }
+  }
+
   function drawEnvLayer(ctx, env, t, WW, WH) {
-    // 1. 雨丝 / 飞雪 / 樱花瓣（半透明 alpha <= 0.68，绝不触发窗口轮廓噪点）
+    // 1. 7 种天气景深粒子（雨丝 / 手绘冰晶雪花 / 樱花瓣 / 手绘红枫与金银杏 / 彩虹星露 / 极光微光）
     if (R.wDrops.length) {
       ctx.save();
       if (env.weather === 'rain') {
@@ -831,17 +976,37 @@
       } else if (env.weather === 'snow') {
         for (const p of R.wDrops) {
           const onGrass = p.y >= R.hillY(p.x) - 4;
-          ctx.fillStyle = onGrass ? 'rgba(255, 255, 255, 0.86)' : 'rgba(255, 255, 255, 0.56)';
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.sz * 0.72, 0, 6.3); ctx.fill();
+          if (p.kind === 0 && IMGS.prop_snowflake && G.ATLAS.prop_snowflake && onGrass) {
+            spr('prop_snowflake', p.x, p.y, { s: 0.42 + p.sp * 0.24, rot: p.ph * 0.65, alpha: 0.88 });
+          } else {
+            ctx.fillStyle = onGrass ? 'rgba(255, 255, 255, 0.88)' : 'rgba(255, 255, 255, 0.56)';
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.sz * 0.72, 0, 6.3); ctx.fill();
+          }
         }
       } else if (env.weather === 'sakura') {
         for (const p of R.wDrops) {
           ctx.save();
-          ctx.globalAlpha = p.y >= R.hillY(p.x) - 4 ? 0.82 : 0.55;
+          ctx.globalAlpha = p.y >= R.hillY(p.x) - 4 ? 0.86 : 0.56;
           ctx.translate(p.x, p.y); ctx.rotate(p.ph);
-          ctx.fillStyle = '#ffc2dc'; ctx.strokeStyle = '#df82aa'; ctx.lineWidth = 0.7;
-          ctx.beginPath(); ctx.ellipse(0, 0, 3.8, 2.0, 0, 0, 6.3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = p.kind === 0 ? '#ffd8ea' : '#ffb8d8'; ctx.strokeStyle = '#df82aa'; ctx.lineWidth = 0.7;
+          ctx.beginPath(); ctx.ellipse(0, 0, 4.1, 2.1, 0, 0, 6.3); ctx.fill(); ctx.stroke();
           ctx.restore();
+        }
+      } else if (env.weather === 'maple') {
+        for (const p of R.wDrops) {
+          const onGrass = p.y >= R.hillY(p.x) - 4;
+          const mk = p.kind === 0 ? 'prop_maple_gold' : 'prop_maple_red';
+          if (IMGS[mk] && G.ATLAS[mk]) {
+            spr(mk, p.x, p.y, { s: 0.56 + p.sp * 0.26, rot: Math.sin(p.ph) * 0.85, alpha: onGrass ? 0.92 : 0.58 });
+          }
+        }
+      } else if (env.weather === 'rainbow' || env.weather === 'aurora') {
+        for (const p of R.wDrops) {
+          if (p.y < R.hillY(p.x) - 2) continue;
+          const pulse = 0.4 + 0.6 * Math.abs(Math.sin(p.ph * 1.4));
+          const hue = env.weather === 'rainbow' ? ((p.x * 0.4 + t * 50) % 360) : (155 + ((p.kind * 55 + t * 35) % 165));
+          ctx.fillStyle = `hsla(${hue}, 95%, 84%, ${0.65 * pulse})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 1.8 + p.sp * 1.4, 0, 6.3); ctx.fill();
         }
       }
       ctx.restore();
@@ -1247,6 +1412,16 @@
       drawAcc(ctx, wear.hat, cx, baseHatY + fy, fitS, indoor ? 0 : (d.accLag || 0));
     }
     ctx.restore();
+
+    // 雨天专属生活细节：草地上的团灵自动撑起 3 款可爱手绘小雨伞！
+    if (!indoor && R.S && SN.resolveEnv && SN.resolveEnv(R.S).weather === 'rain' && d.st !== 'held' && d.st !== 'fly' && d.st !== 'dazed') {
+      const umbs = ['prop_umbrella_star', 'prop_umbrella_leaf', 'prop_umbrella_pink'];
+      const uk = umbs[Math.abs(d.id || 0) % umbs.length];
+      if (IMGS[uk] && G.ATLAS[uk]) {
+        const uRot = 0.08 + Math.sin(d.age * 3.8 + d.id) * 0.06;
+        spr(uk, px + 4, py - z - (bh || 46) - 10 + bob, { s: 0.98, rot: uRot });
+      }
+    }
 
     // 看电视前排氛围：给正在围观的小团灵脚边摆一桶手绘猫耳爆米花！
     if (!indoor && d.st === 'watch') {
@@ -1662,7 +1837,82 @@
       ctx.fillStyle = p < 0.45 ? '#ffe066' : '#ff7b3b';
       ctx.beginPath(); ctx.arc(f.x, f.y, (f.s || 2.5) * (1 - 0.4 * p), 0, 6.3); ctx.fill(); ctx.restore();
     }
+    else if (f.k === 'breath') {
+      ctx.save(); ctx.globalAlpha = 0.52 * (1 - p);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(f.x, f.y, (f.s || 4) * (0.7 + p * 0.9), 0, 6.3); ctx.fill(); ctx.restore();
+    }
     else if (f.k === 'text') { pill(f.text, f.x, f.y, { icon: f.icon, alpha: fade, bg: f.bg }); }
   }
+
+  /** 鼠标划过草地时的轻互动反馈（按天气轻扬蒲公英星点 / 樱瓣 / 雪粉 / 水波） */
+  R.onMeadowHover = function (wx, wy, S) {
+    const now = performance.now();
+    if (now - R._lastHoverFx < 110) return;
+    if (wy < R.hillY(wx) + 6) return;
+    R._lastHoverFx = now;
+    const env = (S && SN.resolveEnv) ? SN.resolveEnv(S) : { weather: 'clear' };
+    if (env.weather === 'rain') {
+      R.fx.push({ k: 'ripple', x: wx, y: wy, maxR: 13, ttl: 0.55, t: 0 });
+    } else if (env.weather === 'snow') {
+      R.fx.push({ k: 'snowpuff', x: wx, y: wy - 4, vx: (Math.random() - 0.5) * 26, vy: -18 - Math.random() * 14, ttl: 0.75, t: 0, s: 2.8 });
+    } else if (env.weather === 'sakura') {
+      R.fx.push({ k: 'petal', x: wx, y: wy - 4, vx: 12 + Math.random() * 14, vy: -16 - Math.random() * 14, ttl: 0.95, t: 0, r: Math.random() * 6 });
+    } else {
+      R.fx.push({ k: 'spark', x: wx, y: wy - 5, vx: (Math.random() - 0.5) * 22, vy: -18 - Math.random() * 14, ttl: 0.78, t: 0, s: 0.14 });
+    }
+  };
+
+  /** 📷 小窝明信片导出器：一键合成带梦幻天空底色 + 绘本相框 + 日期印章的高清 PNG 明信片！ */
+  R.exportPostcard = function (S, UI, skyStyle) {
+    if (!R.canvas) return null;
+    const sw = R.VW || 1200, sh = R.VH || 300;
+    const pad = skyStyle === 'transparent' ? 0 : 14;
+    const sc = 2;
+    const out = document.createElement('canvas');
+    out.width = Math.round((sw + pad * 2) * sc);
+    out.height = Math.round((sh + pad * 2) * sc);
+    const c = out.getContext('2d');
+    c.scale(sc, sc);
+    if (skyStyle !== 'transparent') {
+      // 奶油明信片外框 + 梦幻天空背景
+      c.fillStyle = '#fffdf8';
+      rr(c, 0, 0, sw + pad * 2, sh + pad * 2, 18); c.fill();
+      c.save();
+      rr(c, pad, pad, sw, sh, 12); c.clip();
+      const g = c.createLinearGradient(0, pad, 0, pad + sh);
+      if (skyStyle === 'night') { g.addColorStop(0, '#1e2754'); g.addColorStop(0.55, '#3b4a8a'); g.addColorStop(1, '#5869ab'); }
+      else if (skyStyle === 'dusk') { g.addColorStop(0, '#ff9f87'); g.addColorStop(0.5, '#ffd0a8'); g.addColorStop(1, '#ffeec8'); }
+      else if (skyStyle === 'sakura') { g.addColorStop(0, '#ffc4df'); g.addColorStop(0.55, '#ffe3f1'); g.addColorStop(1, '#fff6fa'); }
+      else if (skyStyle === 'aurora') { g.addColorStop(0, '#18244a'); g.addColorStop(0.42, '#2a6f7f'); g.addColorStop(0.75, '#6b5399'); g.addColorStop(1, '#2c3d72'); }
+      else { g.addColorStop(0, '#8ad3ff'); g.addColorStop(0.55, '#c8eeff'); g.addColorStop(1, '#eefaff'); }
+      c.fillStyle = g; c.fillRect(pad, pad, sw, sh);
+      // 夜晚/极光天空点缀闪烁小星星
+      if (skyStyle === 'night' || skyStyle === 'aurora') {
+        const sr = mulberry(9021);
+        for (let i = 0; i < 65; i++) {
+          c.fillStyle = `rgba(255,252,224,${0.35 + sr() * 0.6})`;
+          c.beginPath(); c.arc(pad + sr() * sw, pad + sr() * sh * 0.55, 0.9 + sr() * 1.4, 0, 6.3); c.fill();
+        }
+      }
+      c.drawImage(R.canvas, pad, pad, sw, sh);
+      // 右下角绘本明信片印章
+      const dt = new Date();
+      const ds = `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`;
+      const stamp = `✦ 星屑小窝 · ${ds} · 🐾 ${S ? S.dangos.length : 1}只团灵`;
+      c.font = 'bold 12px "Microsoft YaHei UI","Microsoft YaHei",sans-serif';
+      const tw = c.measureText(stamp).width + 20;
+      const sx = pad + sw - tw - 12, sy = pad + sh - 32;
+      c.fillStyle = 'rgba(255,253,248,0.88)'; c.strokeStyle = NAVY; c.lineWidth = 1.6;
+      rr(c, sx, sy, tw, 24, 12); c.fill(); c.stroke();
+      c.fillStyle = NAVY; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(stamp, sx + tw / 2, sy + 12.5);
+      c.restore();
+    } else {
+      c.drawImage(R.canvas, 0, 0, sw, sh);
+    }
+    const stampName = `stardust_nest_${new Date().toISOString().slice(0, 10)}.png`;
+    return { dataUrl: out.toDataURL('image/png'), filename: stampName };
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 

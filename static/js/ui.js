@@ -10,10 +10,11 @@
     roomOpen: false, roomTab: 'inside', roomEdit: false, roomSel: null, roomDrag: null, roomDirty: true, feedTarget: 'tired',
     roomHouseId: null, roomFurnSet: 'all', decorTheme: 'all',
     aquaOpen: false, merchOpen: false, memOpen: false, memDeck: null, memLock: false,
+    weatherPopOpen: false, photoOpen: false, photoSky: 'day', photoData: null,
   });
   const $ = (s) => document.querySelector(s);
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n)));
-  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=140" draggable="false" alt="">`;
+  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=150" draggable="false" alt="">`;
   let S;
 
   const TAB_ICONS = {
@@ -63,24 +64,31 @@
       else { S.settings.open = true; UI.farmSub = 'arcade'; UI.setTab('farm'); UI.layout(); UI.dirty = true; }
     });
     const he = $('#hud-env');
-    if (he) he.addEventListener('click', () => {
-      const order = SN.ENV_WEATHER_ORDER || ['auto', 'clear', 'rain', 'snow', 'sakura'];
-      S.settings.env = Object.assign({ time: 'auto', weather: 'auto' }, S.settings.env || {});
-      const next = order[(order.indexOf(S.settings.env.weather) + 1) % order.length];
-      S.settings.env.weather = next;
-      if (R.rebuildGround) R.rebuildGround();
-      UI.dirty = true; SN.markDirty && SN.markDirty();
-      const w = SN.ENV_WEATHERS[next];
-      UI.toast(`${w.ico} 天气切换：${w.name}（${w.desc}）`);
-    });
+    if (he) he.addEventListener('click', () => (UI.weatherPopOpen ? UI.closeWeatherPop() : UI.openWeatherPop()));
+    const hp = $('#hud-photo');
+    if (hp) hp.addEventListener('click', () => (UI.photoOpen ? UI.closePhoto() : UI.openPhoto()));
     const hz = $('#hud-zen'), ze = $('#zen-exit');
     if (hz) hz.addEventListener('click', () => UI.setZen(!S.settings.zen));
     if (ze) ze.addEventListener('click', () => UI.setZen(false));
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && S && S.settings && S.settings.zen) UI.setZen(false); });
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (S && S.settings && S.settings.zen) UI.setZen(false);
+        else if (UI.weatherPopOpen) UI.closeWeatherPop();
+        else if (UI.photoOpen) UI.closePhoto();
+      }
+    });
     initTvEvents();
     $('#panel').addEventListener('click', onPanelClick);
     // 滑块：窗口尺寸拖动时只更新数字，松手才调 Win32 窗口；场景缩放实时预览！
     $('#panel').addEventListener('input', (e) => {
+      const ambVol = e.target.closest('[data-ambvol]');
+      if (ambVol) {
+        S.settings.ambientVol = Math.max(0, Math.min(100, +ambVol.value));
+        const lbl = document.getElementById('v-ambvol'); if (lbl) lbl.textContent = S.settings.ambientVol + '%';
+        if (SN.SFX && SN.SFX.syncAmbient) SN.SFX.syncAmbient(S, SN.resolveEnv(S));
+        SN.markDirty && SN.markDirty();
+        return;
+      }
       const el = e.target.closest('[data-win]'); if (!el) return;
       const v = document.getElementById('v-' + el.dataset.win); if (v) v.textContent = el.value + el.dataset.u;
       if (el.dataset.win === 'zoom') {
@@ -117,7 +125,11 @@
 
   UI.setZen = function (on) {
     S.settings.zen = !!on;
-    if (on) { UI.closeRoom && UI.closeRoom(); UI.closeAqua && UI.closeAqua(); UI.closeMerch && UI.closeMerch(); UI.closeMemory && UI.closeMemory(); UI.building = false; }
+    if (on) {
+      UI.closeRoom && UI.closeRoom(); UI.closeAqua && UI.closeAqua(); UI.closeMerch && UI.closeMerch();
+      UI.closeMemory && UI.closeMemory(); UI.closeWeatherPop && UI.closeWeatherPop(); UI.closePhoto && UI.closePhoto();
+      UI.building = false;
+    }
     UI.applyZen();
     SN.markDirty && SN.markDirty();
     if (!on) UI.toast('已退出专注模式～');
@@ -674,12 +686,17 @@
       return `<button class="tchip ${curTh === id ? 'on' : ''}" data-act="theme" data-v="${id}"><span class="tsw" style="background:${th.swatch}"></span>${th.name}</button>`;
     }).join('') + '</div>';
     return `<h3>界面主题</h3>${thHtml}
-      <h3>昼夜与四季天气</h3>
+      <h3>昼夜与四季天气（7 种绘本气象）</h3>
       <div class="row"><span>时间</span>${seg(SN.ENV_TIME_ORDER.map((k) => [k, SN.ENV_TIMES[k].name]), envCfg.time, 'env-time')}</div>
-      <div class="row"><span>天气</span>${seg(SN.ENV_WEATHER_ORDER.map((k) => [k, SN.ENV_WEATHERS[k].name]), envCfg.weather, 'env-weather')}</div>
-      <div class="hint">${SN.ENV_TIMES[curEnv.time].ico} 当前：<b>${SN.ENV_TIMES[curEnv.time].name} · ${SN.ENV_WEATHERS[curEnv.weather].ico}${SN.ENV_WEATHERS[curEnv.weather].name}</b> — ${SN.ENV_WEATHERS[curEnv.weather].desc}（星夜时偶尔划过可点击许愿的流星！）</div>
+      <div class="wpgrid">${SN.ENV_WEATHER_ORDER.map((k) => `<button class="wpchip ${envCfg.weather === k ? 'on' : ''}" data-act="env-weather" data-v="${k}">${SN.ENV_WEATHERS[k].ico} ${SN.ENV_WEATHERS[k].name}</button>`).join('')}</div>
+      <div class="hint">${SN.ENV_TIMES[curEnv.time].ico} 当前：<b>${SN.ENV_TIMES[curEnv.time].name} · ${SN.ENV_WEATHERS[curEnv.weather].ico}${SN.ENV_WEATHERS[curEnv.weather].name}</b> — ${SN.ENV_WEATHERS[curEnv.weather].desc}</div>
       <div class="row"><span>专注极简模式</span><button class="btn sm ${S.settings.zen ? 'on' : ''}" data-act="zen-toggle">${S.settings.zen ? '已开启' : '🌙 一键进入专注'}</button></div>
+      <div class="row"><span>小窝纪念拍照</span><button class="btn sm" data-act="open-photo">📷 拍一张明信片</button></div>
       <div class="row"><span>治愈风铃音效</span><button class="btn sm ${S.settings.sfx ? 'on' : ''}" data-act="sfx-toggle">${S.settings.sfx ? '🔔 已开启' : '🔇 已关闭（点此试听）'}</button></div>
+      <div class="row"><span>环境白噪音</span><button class="btn sm ${S.settings.ambient ? 'on' : ''}" data-act="amb-toggle">${S.settings.ambient ? '🎧 播放中' : '🔇 已关闭（柔雨/炉火/微风）'}</button></div>
+      <div class="row"><span>白噪音场景</span>${seg(SN.AMBIENT_MODE_ORDER.map((k) => [k, SN.AMBIENT_MODES[k].name]), S.settings.ambientMode || 'auto', 'amb-mode')}</div>
+      <div class="row"><span>白噪音音量</span><b id="v-ambvol">${S.settings.ambientVol ?? 35}%</b></div>
+      <input class="rng" type="range" min="5" max="100" step="5" value="${S.settings.ambientVol ?? 35}" data-ambvol="1">
       <h3>小窗外观</h3>
       <div class="row"><span>高度</span><b id="v-h">${w.h}</b></div>
       <input class="rng" type="range" min="200" max="520" step="10" value="${w.h}" data-win="h" data-u="">
@@ -714,7 +731,7 @@
         <button class="btn warn" data-act="quit">退出小窗</button>
       </div>
       <div class="hint">全局热键 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> 收起 / 展开。<br>关闭小窗不会丢进度，下次打开会按离线时间结算。NEKO 退出时小窗会跟着关。</div>
-      <div class="hint">星屑小窝 v1.4 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
+      <div class="hint">星屑小窝 v1.5 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
   }
 
   /** 把外观设置发给宿主（调窗口大小、位置、透明度） */
@@ -964,13 +981,26 @@
       case 'env-time':
         S.settings.env = Object.assign({ time: 'auto', weather: 'auto' }, S.settings.env || {}, { time: v });
         if (R.rebuildGround) R.rebuildGround();
+        if (SN.SFX && SN.SFX.syncAmbient) SN.SFX.syncAmbient(S, SN.resolveEnv(S));
         UI.toast(`${SN.ENV_TIMES[v].ico} 时间切换：${SN.ENV_TIMES[v].name}`);
         break;
       case 'env-weather':
         S.settings.env = Object.assign({ time: 'auto', weather: 'auto' }, S.settings.env || {}, { weather: v });
         if (R.rebuildGround) R.rebuildGround();
-        UI.toast(`${SN.ENV_WEATHERS[v].ico} 天气切换：${SN.ENV_WEATHERS[v].name}`);
+        if (SN.SFX && SN.SFX.syncAmbient) SN.SFX.syncAmbient(S, SN.resolveEnv(S));
+        UI.toast(`${SN.ENV_WEATHERS[v].ico} 天气切换：${SN.ENV_WEATHERS[v].name}（${SN.ENV_WEATHERS[v].desc}）`);
         break;
+      case 'amb-toggle':
+        S.settings.ambient = !S.settings.ambient;
+        if (SN.SFX && SN.SFX.syncAmbient) SN.SFX.syncAmbient(S, SN.resolveEnv(S));
+        UI.toast(S.settings.ambient ? '🎧 已开启治愈天气白噪音（可在浮层或设置调音量）～' : '🔇 已关闭环境白噪音');
+        break;
+      case 'amb-mode':
+        S.settings.ambientMode = v;
+        if (S.settings.ambient && SN.SFX && SN.SFX.syncAmbient) SN.SFX.syncAmbient(S, SN.resolveEnv(S));
+        UI.toast(`🎧 白噪音切换：${SN.AMBIENT_MODES[v].ico} ${SN.AMBIENT_MODES[v].name}`);
+        break;
+      case 'open-photo': UI.openPhoto(); break;
       case 'zen-toggle': UI.setZen(!S.settings.zen); break;
       case 'sfx-toggle':
         S.settings.sfx = !S.settings.sfx;
@@ -1727,7 +1757,107 @@
     }).join('');
   };
 
+  // ------------------------------------------------------------ 🌦 快捷天气 & 白噪音浮层 + 📷 明信片相机
+  UI.openWeatherPop = function () {
+    UI.weatherPopOpen = true;
+    const pop = $('#weather-pop'), btn = $('#hud-env');
+    if (btn) btn.classList.add('on');
+    if (pop) pop.hidden = false;
+    UI.renderWeatherPop();
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.closeWeatherPop = function () {
+    UI.weatherPopOpen = false;
+    const pop = $('#weather-pop'), btn = $('#hud-env');
+    if (btn) btn.classList.remove('on');
+    if (pop) pop.hidden = true;
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.renderWeatherPop = function () {
+    const pop = $('#weather-pop');
+    if (!pop || !UI.weatherPopOpen) return;
+    const envCfg = (S.settings.env = Object.assign({ time: 'auto', weather: 'auto' }, S.settings.env || {}));
+    const curEnv = SN.resolveEnv(S);
+    const wGrid = SN.ENV_WEATHER_ORDER.map((k) => `<button class="wpchip ${envCfg.weather === k ? 'on' : ''}" data-wpact="w" data-v="${k}">${SN.ENV_WEATHERS[k].ico} ${SN.ENV_WEATHERS[k].name}</button>`).join('');
+    const tSeg = SN.ENV_TIME_ORDER.map((k) => `<button class="${envCfg.time === k ? 'on' : ''}" data-wpact="t" data-v="${k}">${SN.ENV_TIMES[k].ico}${SN.ENV_TIMES[k].name}</button>`).join('');
+    const aSeg = SN.AMBIENT_MODE_ORDER.map((k) => `<button class="${(S.settings.ambientMode || 'auto') === k ? 'on' : ''}" data-wpact="am" data-v="${k}">${SN.AMBIENT_MODES[k].name}</button>`).join('');
+    pop.innerHTML = `<div class="wphd"><b>🌦 四季气象台 · ${SN.ENV_WEATHERS[curEnv.weather].ico}${SN.ENV_WEATHERS[curEnv.weather].name}</b><button class="cm-x" data-wpact="close">✕</button></div>` +
+      `<div class="wpgrid">${wGrid}</div>` +
+      `<div class="row" style="margin:4px 0"><span>昼夜</span><div class="seg">${tSeg}</div></div>` +
+      `<div class="row" style="margin:4px 0"><span>🎧 白噪音</span><button class="btn sm ${S.settings.ambient ? 'on' : ''}" data-wpact="atog">${S.settings.ambient ? '开启中' : '已关闭'}</button><div class="seg">${aSeg}</div></div>` +
+      `<div class="row" style="margin:3px 0"><span style="font-size:11px">音量</span><input class="rng" style="flex:1;margin:0 6px" type="range" min="5" max="100" step="5" value="${S.settings.ambientVol ?? 35}" data-wpvol="1"><b id="wp-vol" style="font-size:11px">${S.settings.ambientVol ?? 35}%</b></div>` +
+      `<div class="hint" style="margin:3px 0 0">${SN.ENV_WEATHERS[curEnv.weather].desc}</div>`;
+  };
+
+  const PHOTO_SKIES = [
+    ['day', '☀️ 晴空蓝'], ['dusk', '🌇 晚霞橘'], ['sakura', '🌸 樱花粉'],
+    ['night', '🌙 星夜紫'], ['aurora', '🌌 极光夜'], ['transparent', '✨ 透明底'],
+  ];
+  UI.openPhoto = function () {
+    UI.closeRoom(); UI.closeAqua(); UI.closeMerch(); UI.closeMemory(); UI.closeWeatherPop();
+    const curEnv = SN.resolveEnv ? SN.resolveEnv(S) : { time: 'day', weather: 'clear' };
+    UI.photoSky = curEnv.weather === 'aurora' ? 'aurora' : curEnv.weather === 'sakura' ? 'sakura' : curEnv.time === 'night' ? 'night' : curEnv.time === 'dusk' ? 'dusk' : 'day';
+    UI.photoOpen = true;
+    UI._roomDim = { w: 520, h: 264 }; UI.applyScale();
+    const btn = $('#hud-photo'); if (btn) btn.classList.add('on');
+    $('#photo-modal').hidden = false;
+    UI.renderPhoto();
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.closePhoto = function () {
+    UI.photoOpen = false;
+    const btn = $('#hud-photo'); if (btn) btn.classList.remove('on');
+    const el = $('#photo-modal'); if (el) el.hidden = true;
+    if (SN.Shape && SN.Shape.now) setTimeout(SN.Shape.now, 40);
+  };
+  UI.renderPhoto = function () {
+    if (!UI.photoOpen) return;
+    const sk = $('#photo-skies'), pv = $('#photo-preview');
+    if (sk) sk.innerHTML = PHOTO_SKIES.map(([id, nm]) => `<button class="btn sm ${UI.photoSky === id ? 'on' : ''}" data-psky="${id}">${nm}</button>`).join('');
+    R.draw(S, UI);
+    UI.photoData = R.exportPostcard ? R.exportPostcard(S, UI, UI.photoSky) : null;
+    if (pv && UI.photoData) pv.innerHTML = `<img src="${UI.photoData.dataUrl}" alt="星屑小窝明信片">`;
+  };
+
   function initExtraModals() {
+    const wp = $('#weather-pop');
+    if (wp) {
+      wp.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-wpact]'); if (!b) return;
+        const a = b.dataset.wpact, v = b.dataset.v;
+        if (a === 'close') { UI.closeWeatherPop(); return; }
+        S.settings.env = Object.assign({ time: 'auto', weather: 'auto' }, S.settings.env || {});
+        if (a === 'w') { S.settings.env.weather = v; if (R.rebuildGround) R.rebuildGround(); UI.toast(`${SN.ENV_WEATHERS[v].ico} 天气切换：${SN.ENV_WEATHERS[v].name}`); }
+        else if (a === 't') { S.settings.env.time = v; if (R.rebuildGround) R.rebuildGround(); UI.toast(`${SN.ENV_TIMES[v].ico} 时间切换：${SN.ENV_TIMES[v].name}`); }
+        else if (a === 'atog') { S.settings.ambient = !S.settings.ambient; UI.toast(S.settings.ambient ? '🎧 已开启治愈天气白噪音～' : '🔇 已关闭环境白噪音'); }
+        else if (a === 'am') { S.settings.ambientMode = v; }
+        if (SN.SFX && SN.SFX.syncAmbient) SN.SFX.syncAmbient(S, SN.resolveEnv(S));
+        UI.renderWeatherPop(); UI.dirty = true; SN.markDirty && SN.markDirty();
+      });
+      wp.addEventListener('input', (e) => {
+        const rg = e.target.closest('[data-wpvol]'); if (!rg) return;
+        S.settings.ambientVol = Math.max(5, Math.min(100, +rg.value));
+        const vl = $('#wp-vol'); if (vl) vl.textContent = S.settings.ambientVol + '%';
+        if (SN.SFX && SN.SFX.syncAmbient) SN.SFX.syncAmbient(S, SN.resolveEnv(S));
+        SN.markDirty && SN.markDirty();
+      });
+    }
+    const pc = $('#photo-close-btn'), ps = $('#photo-save-btn'), psk = $('#photo-skies');
+    if (pc) pc.addEventListener('click', UI.closePhoto);
+    if (psk) psk.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-psky]'); if (!b) return;
+      UI.photoSky = b.dataset.psky; UI.renderPhoto();
+    });
+    if (ps) ps.addEventListener('click', () => {
+      if (!UI.photoData) UI.renderPhoto();
+      if (!UI.photoData) return;
+      const a = document.createElement('a');
+      a.href = UI.photoData.dataUrl; a.download = UI.photoData.filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      if (SN.SFX) SN.SFX.play(S, 'chime');
+      UI.toast(`📷 已保存高清纪念明信片：${UI.photoData.filename}！`, 'rare');
+    });
+
     const ac = $('#aqua-close-btn'), af = $('#aqua-feed-btn'), acv = $('#aqua-cv'), aside = $('#aqua-side');
     if (ac) ac.addEventListener('click', UI.closeAqua);
     if (af) af.addEventListener('click', () => {

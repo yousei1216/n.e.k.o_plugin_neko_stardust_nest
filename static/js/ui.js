@@ -12,7 +12,7 @@
   });
   const $ = (s) => document.querySelector(s);
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n)));
-  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=110" draggable="false" alt="">`;
+  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=120" draggable="false" alt="">`;
   let S;
 
   const TAB_ICONS = {
@@ -234,7 +234,9 @@
       h += card(st.brush === id ? 'on' : '', `${ico(c.ico, 'ico l')}<div class="nm">${c.name}</div><div class="sub">${ico('icon_coin', 'ico xs')}${c.seed} → ${c.sell}</div><div class="sub">${c.grow}s</div>`, `data-act="brush" data-id="${id}"`);
     }
     h += '</div><h3>团灵自动化</h3>';
-    h += `<div class="row"><span>自动播种</span>${seg([['', '关'], ...SN.CROP_ORDER.map((i) => [i, SN.CROPS[i].name])], st.autoSow || '', 'autosow')}</div>`;
+    h += `<div class="row" style="margin-bottom:4px"><span>自动播种</span><small>${st.autoSow && SN.CROPS[st.autoSow] ? SN.CROPS[st.autoSow].name : '已关闭'}</small></div>`;
+    h += `<div class="dpick"><button class="dchip ${!st.autoSow ? 'on' : ''}" data-act="autosow" data-v="">关</button>` +
+      SN.CROP_ORDER.map((i) => `<button class="dchip ${st.autoSow === i ? 'on' : ''}" data-act="autosow" data-v="${i}">${ico(SN.CROPS[i].ico, 'ico xs')}${SN.CROPS[i].name}</button>`).join('') + '</div>';
     h += `<div class="row"><span>自动施肥</span>${seg([[0, '关'], [1, '开']], st.autoFert ? 1 : 0, 'autofert')}</div>`;
     h += `<div class="row"><span>${ico('icon_fert', 'ico s')} 肥料库存 <b>${S.fertStock}</b></span><button class="btn" data-act="buyfert">买 5 袋 ${ico('icon_coin', 'ico xs')}${SN.FERT_PRICE}</button></div>`;
     h += '<div class="hint">施肥：生长 ×1.6，稀有变体概率 ×3。一株作物只能施一次。</div>';
@@ -274,7 +276,7 @@
       const rl = SN.RELICS[id], has = relics.includes(id);
       h += card(has ? 'on' : 'dim', `${rarTag(rl.rarity)}${ico(rl.route === 'galaxy' ? 'prop_bottle' : 'prop_chest', 'ico m')}<div class="nm">${has ? rl.name : '？？？'}</div><div class="sub">${SN.EXPEDITIONS[rl.route].name}</div>`, '');
     }
-    h += `</div><h3>🦋 草地灵蝶捕虫（已发现 ${bugsGot}/${SN.BUG_ORDER.length} 种）</h3><div class="hint">偶尔会有 6 种奇幻灵蝶飞过草地（樱风天易出樱花蝶、星夜易出月光蛾与 UR 银河星翼蝶），随手轻点即可捕获！</div>`;
+    h += `</div><h3>🦋 草地灵蝶捕虫（已发现 ${bugsGot}/${SN.BUG_ORDER.length} 种）</h3><div class="hint">草地偶尔会飞过 12 种四季天气联动灵蝶（飞雪易出雪晶蝶、小雨易出水滴蝶、樱风易出樱花蝶、星夜易出萤火女王与 UR 银河/星海灵虫），随手轻点即可捕获！</div>`;
     return h;
   }
 
@@ -412,7 +414,7 @@
     }
     const curSlot = UI.gearSlot || 'all';
     h += `<div class="seg wide">${[['all', '全部'], ...SN.SLOTS.map((s) => [s, SN.SLOT_NAME[s]])].map(([v, n]) => `<button class="${curSlot === v ? 'on' : ''}" data-act="gslot" data-v="${v}">${n}</button>`).join('')}</div>`;
-    h += `<div class="hint">衣橱已收集 ${owned.length} / ${SN.GEAR_ORDER.length} 件（含 3 套主题套装，穿齐 3 件触发套装加速）。点已穿的再点一次可脱下。</div><div class="cards">`;
+    h += `<div class="hint">衣橱已收集 ${owned.length} / ${SN.GEAR_ORDER.length} 件（含 ${SN.GEAR_SET_ORDER.length} 套主题套装，穿齐 3 件触发套装加速）。点已穿的再点一次可脱下。</div><div class="cards">`;
     for (const id of SN.GEAR_ORDER) {
       const g = SN.GEAR[id];
       if (curSlot !== 'all' && g.slot !== curSlot) continue;
@@ -516,7 +518,7 @@
       const sd = SN.FURN_SETS[sid];
       const ks = SN.FURN_ORDER.filter((k) => SN.FURN[k].set === sid);
       const gotN = ks.filter((k) => furnOwned.includes(k)).length;
-      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=110" title="${SN.FURN[k].name}" alt="">`).join('');
+      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=120" title="${SN.FURN[k].name}" alt="">`).join('');
       h += `<div class="setcard ${gotN === ks.length ? 'full' : ''}">${ico(sd.ico, 'ico l')}<div><span class="sprog">${gotN}/${ks.length}</span></div><div class="nm">${sd.name}</div><div class="srow">${icons}</div></div>`;
     }
     h += '</div>';
@@ -547,7 +549,7 @@
         (n && u.diary ? `<div class="sub" style="margin-top:3px;line-height:1.35">${u.diary}</div>` : ''), '');
     }
     h += '</div>';
-    h += '<h3>作物图鉴 & 观察日记</h3><div class="hint">共 6 种作物；变体在成熟的瞬间判定，施肥让稀有概率 ×3。</div>';
+    h += `<h3>作物图鉴 & 观察日记</h3><div class="hint">共 ${SN.CROP_ORDER.length} 种作物 + ${SN.UR_CROP_ORDER.length} 种奇迹果；变体在成熟的瞬间判定，施肥让稀有概率 ×3。</div>`;
     let total = 0, got = 0;
     for (const id of SN.CROP_ORDER) {
       const c = SN.CROPS[id], rec = S.stats.harv[id] || {};
@@ -560,7 +562,7 @@
       if (c.diary) h += `<div class="diary ${seen ? '' : 'lock'}">📖 ${seen ? c.diary : '种下并收获一次即可解锁观察日记…'}</div>`;
       h += '</div>';
     }
-    h += '<h3>鱼类与奇幻水产图鉴</h3><div class="hint">池塘里还能钓出樱花水母鱼、UR 云朵小鲸鱼、UR 星云猫耳鱼！</div>';
+    h += `<h3>鱼类与奇幻水产图鉴（${SN.FISH_ORDER.length} 种）</h3><div class="hint">池塘里还能钓出粉萌美西螈、星光海马、UR 云朵小鲸鱼、UR 星云猫耳鱼与极光仙女鱼！</div>`;
     for (const id of SN.FISH_ORDER) {
       const c = SN.FISH[id], rec = (S.stats.fish && S.stats.fish[id]) || {};
       const seen = SN.VARIANT_ORDER.some((v) => (rec[v] || 0) > 0);
@@ -604,6 +606,7 @@
       <div class="row"><span>天气</span>${seg(SN.ENV_WEATHER_ORDER.map((k) => [k, SN.ENV_WEATHERS[k].name]), envCfg.weather, 'env-weather')}</div>
       <div class="hint">${SN.ENV_TIMES[curEnv.time].ico} 当前：<b>${SN.ENV_TIMES[curEnv.time].name} · ${SN.ENV_WEATHERS[curEnv.weather].ico}${SN.ENV_WEATHERS[curEnv.weather].name}</b> — ${SN.ENV_WEATHERS[curEnv.weather].desc}（星夜时偶尔划过可点击许愿的流星！）</div>
       <div class="row"><span>专注极简模式</span><button class="btn sm ${S.settings.zen ? 'on' : ''}" data-act="zen-toggle">${S.settings.zen ? '已开启' : '🌙 一键进入专注'}</button></div>
+      <div class="row"><span>治愈风铃音效</span><button class="btn sm ${S.settings.sfx ? 'on' : ''}" data-act="sfx-toggle">${S.settings.sfx ? '🔔 已开启' : '🔇 已关闭（点此试听）'}</button></div>
       <h3>小窗外观</h3>
       <div class="row"><span>高度</span><b id="v-h">${w.h}</b></div>
       <input class="rng" type="range" min="200" max="520" step="10" value="${w.h}" data-win="h" data-u="">
@@ -638,7 +641,7 @@
         <button class="btn warn" data-act="quit">退出小窗</button>
       </div>
       <div class="hint">全局热键 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> 收起 / 展开。<br>关闭小窗不会丢进度，下次打开会按离线时间结算。NEKO 退出时小窗会跟着关。</div>
-      <div class="hint">星屑小窝 v1.1 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
+      <div class="hint">星屑小窝 v1.2 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
   }
 
   /** 把外观设置发给宿主（调窗口大小、位置、透明度） */
@@ -887,6 +890,11 @@
         UI.toast(`${SN.ENV_WEATHERS[v].ico} 天气切换：${SN.ENV_WEATHERS[v].name}`);
         break;
       case 'zen-toggle': UI.setZen(!S.settings.zen); break;
+      case 'sfx-toggle':
+        S.settings.sfx = !S.settings.sfx;
+        if (S.settings.sfx && SN.SFX) SN.SFX.play(S, 'chime', true);
+        UI.toast(S.settings.sfx ? '🔔 已开启治愈风铃音效～（点击风铃/奇观也有惊喜哦）' : '🔇 已静音风铃音效');
+        break;
       case 'winal': S.settings.win = SN.sanitizeWin(Object.assign({}, S.settings.win, { al: v })); UI.applyAppearance(); break;
       case 'lay-reset':
         if (!UI.confirmReset) { UI.confirmReset = true; setTimeout(() => { UI.confirmReset = false; UI.dirty = true; }, 4000); }
@@ -961,6 +969,11 @@
     for (const it of ps) { const r = R.itemRect(it); if (x >= r.x0 + 4 && x <= r.x1 - 4 && y >= r.y0 + 8 && y <= r.y1) return it; }
     return null;
   }
+  function hitInteractiveDecor(x, y) {
+    const ds = S.items.filter((i) => SN.isInteractiveDecor && SN.isInteractiveDecor(i)).sort((a, b) => b.y - a.y);
+    for (const it of ds) { const r = R.itemRect(it); if (x >= r.x0 + 6 && x <= r.x1 - 6 && y >= r.y0 + 6 && y <= r.y1) return it; }
+    return null;
+  }
   function hitItem(x, y) {
     const all = S.items.slice().sort((a, b) => b.y - a.y);   // 脚底越靠下越在前面
     for (const it of all) {
@@ -1011,7 +1024,7 @@
     const balHit = !starHit && R.hitBalloon && R.hitBalloon(S, x, y);
     const bugHit = (!starHit && !balHit) ? (R.hitBug && R.hitBug(S, x, y)) : null;
     const d = (starHit || balHit || bugHit) ? null : hitDango(x, y);
-    const p = (starHit || balHit || bugHit || d) ? null : (hitFigurine(x, y) || hitPond(x, y) || hitPlot(x, y) || hitHouse(x, y));
+    const p = (starHit || balHit || bugHit || d) ? null : (hitFigurine(x, y) || hitPond(x, y) || hitPlot(x, y) || hitHouse(x, y) || hitInteractiveDecor(x, y));
     UI.hoverPlot = p && p.t === 'plot' ? p.id : null;
     R.canvas.style.cursor = (starHit || balHit || bugHit) ? 'pointer' : d ? 'grab' : p ? 'pointer' : 'default';
     // 鼠标轻轻划过草地：冒出花瓣 / 星光 / 雨天水波纹 / 雪天雪花尘
@@ -1099,7 +1112,9 @@
       return;
     }
     const h = hitHouse(x, y);
-    if (h) UI.openRoom(null, h.id);
+    if (h) { UI.openRoom(null, h.id); return; }
+    const dec = hitInteractiveDecor(x, y);
+    if (dec) SN.pokeDecor(S, dec, emit);
   }
 
   function onUp() {
@@ -1325,7 +1340,9 @@
       }
     } else if (rt === 'kitchen') {
       const p = S.pantry || {};
-      h += '<div class="pantry">' + Object.keys(SN.ING_NAME).map((k) => `<span class="pchip">${ico(SN.ING_ICO[k], 'ico xs')}${p[k] || 0}</span>`).join('') + '</div>';
+      const baseIng = ['carrot', 'tomato', 'strawberry', 'pumpkin', 'grape', 'sakura_berry', 'starfruit', 'carp', 'star', 'clown'];
+      const pKeys = Object.keys(SN.ING_NAME).filter((k) => (p[k] || 0) > 0 || baseIng.includes(k));
+      h += '<div class="pantry">' + pKeys.map((k) => `<span class="pchip" title="${SN.ING_NAME[k]}">${ico(SN.ING_ICO[k], 'ico xs')}${p[k] || 0}</span>`).join('') + '</div>';
       const curT = UI.feedTarget || 'tired';
       h += `<div class="dpick"><button class="dchip ${curT === 'tired' ? 'on' : ''}" data-ract="ftgt" data-v="tired">最累的</button>` +
         S.dangos.slice(0, 6).map((d) => `<button class="dchip ${String(curT) === String(d.id) ? 'on' : ''}" data-ract="ftgt" data-v="${d.id}">${d.name}</button>`).join('') + '</div>';

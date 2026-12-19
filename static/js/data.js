@@ -16,25 +16,34 @@
 
   SN.setView = function (w, h) { SN.GROUND_TOP = Math.round(h * SN.GROUND_FRAC); };
 
-  // 6 种常规作物（保留胡萝卜/番茄/草莓原始数值确保经济节奏平滑）
+  // 12 种常规作物（保留胡萝卜/番茄/草莓原始数值确保经济节奏平滑）
   SN.CROPS = {
-    carrot:     { name: '胡萝卜',     grow: 180,  seed: 4,   sell: 9,   ico: 'icon_carrot',     seedIco: 'icon_seed_carrot',     diary: '脆甜多汁的入门小胡萝卜，团灵们最爱抱着它啃出咔嚓声。' },
-    tomato:     { name: '番茄',       grow: 600,  seed: 15,  sell: 40,  ico: 'icon_tomato',     seedIco: 'icon_seed_tomato',     diary: '晒足阳光后会变得红扑扑圆滚滚，煮成番茄汤能让全屋暖呼呼。' },
-    blueberry:  { name: '月亮蓝莓',   grow: 900,  seed: 28,  sell: 76,  ico: 'icon_blueberry',  seedIco: 'icon_seed_blueberry',  diary: '夜里会泛出微弱银蓝星晕的浆果，据说吃一颗晚上会做甜梦。' },
-    strawberry: { name: '草莓',       grow: 1800, seed: 45,  sell: 110, ico: 'icon_strawberry', seedIco: 'icon_seed_strawberry', diary: '林悠怡最喜欢的酸甜草莓，成熟时连微风都会带着奶油香气。' },
-    peach:      { name: '蜜桃小瓜',   grow: 2700, seed: 80,  sell: 210, ico: 'icon_peach',      seedIco: 'icon_seed_peach',      diary: '粉嫩毛茸茸的圆小瓜，轻轻一拍就会发出“咚咚”的清脆回音。' },
-    sunflower:  { name: '星光向日葵', grow: 4200, seed: 130, sell: 360, ico: 'icon_sunflower',  seedIco: 'icon_seed_sunflower',  diary: '白天追着太阳转，夜里花盘会悄悄发光，给迷路的萤火虫指路。' },
+    carrot:       { name: '胡萝卜',     grow: 180,  seed: 4,   sell: 9,   ico: 'icon_carrot',       seedIco: 'icon_seed_carrot',       diary: '脆甜多汁的入门小胡萝卜，团灵们最爱抱着它啃出咔嚓声。' },
+    radish:       { name: '樱桃小萝卜', grow: 300,  seed: 8,   sell: 19,  ico: 'icon_radish',       seedIco: 'icon_seed_radish',       diary: '粉红圆滚滚的小樱桃萝卜，从泥土里拔出来时会发出“啵”的一声。' },
+    tomato:       { name: '番茄',       grow: 600,  seed: 15,  sell: 40,  ico: 'icon_tomato',       seedIco: 'icon_seed_tomato',       diary: '晒足阳光后会变得红扑扑圆滚滚，煮成番茄汤能让全屋暖呼呼。' },
+    blueberry:    { name: '月亮蓝莓',   grow: 900,  seed: 28,  sell: 76,  ico: 'icon_blueberry',    seedIco: 'icon_seed_blueberry',    diary: '夜里会泛出微弱银蓝星晕的浆果，据说吃一颗晚上会做甜梦。' },
+    corn:         { name: '黄金甜玉米', grow: 1200, seed: 36,  sell: 96,  ico: 'icon_corn',         seedIco: 'icon_seed_corn',         diary: '粒粒饱满发亮的蜜糖玉米，也是团灵们看小电视时的爆米花原料！' },
+    strawberry:   { name: '草莓',       grow: 1800, seed: 45,  sell: 110, ico: 'icon_strawberry',   seedIco: 'icon_seed_strawberry',   diary: '林悠怡最喜欢的酸甜草莓，成熟时连微风都会带着奶油香气。' },
+    pumpkin:      { name: '奶油小南瓜', grow: 2100, seed: 62,  sell: 162, ico: 'icon_pumpkin',      seedIco: 'icon_seed_pumpkin',      diary: '暖橘色胖嘟嘟的奶油南瓜，烤成南瓜派后全屋都会弥漫焦糖甜香。' },
+    peach:        { name: '蜜桃小瓜',   grow: 2700, seed: 80,  sell: 210, ico: 'icon_peach',        seedIco: 'icon_seed_peach',        diary: '粉嫩毛茸茸的圆小瓜，轻轻一拍就会发出“咚咚”的清脆回音。' },
+    grape:        { name: '紫晶葡萄',   grow: 3300, seed: 105, sell: 285, ico: 'icon_grape',        seedIco: 'icon_seed_grape',        diary: '垂挂在木棚架上的晶莹紫葡萄，酿成气泡汽水会冒出星光小泡泡。' },
+    sunflower:    { name: '星光向日葵', grow: 4200, seed: 130, sell: 360, ico: 'icon_sunflower',    seedIco: 'icon_seed_sunflower',    diary: '白天追着太阳转，夜里花盘会悄悄发光，给迷路的萤火虫指路。' },
+    sakura_berry: { name: '樱花莓果',   grow: 5400, seed: 175, sell: 495, ico: 'icon_sakura_berry', seedIco: 'icon_seed_sakura_berry', diary: '开着粉白樱花结出的珍稀小甜莓，配抹茶大福是和风茶室一绝。' },
+    starfruit:    { name: '梦境杨桃',   grow: 7200, seed: 240, sell: 690, ico: 'icon_starfruit',    seedIco: 'icon_seed_starfruit',    diary: '挂在星光小树上的五角金星果，切开每一片都是闪亮的小星星！' },
   };
-  SN.CROP_ORDER = ['carrot', 'tomato', 'blueberry', 'strawberry', 'peach', 'sunflower'];
+  SN.CROP_ORDER = ['carrot', 'radish', 'tomato', 'blueberry', 'corn', 'strawberry', 'pumpkin', 'peach', 'grape', 'sunflower', 'sakura_berry', 'starfruit'];
 
-  // UR 奇迹作物：种任何菜成熟收获时都有超低概率额外奇迹爆出！（基础 1/120，施肥 ×2.5，受猫娘手办光环加成）
+  // UR 奇迹作物（6 种）：种任何菜成熟收获时都有超低概率额外奇迹爆出！（基础 1/120，施肥 ×2.5，受猫娘手办与祈愿加成）
   SN.UR_CROP_BASE_P = 1 / 120;
   SN.UR_CROPS = {
-    gem_radish:   { name: '星钻宝石萝卜', ico: 'ur_gem_radish',   sell: 680, star: 4, w: 40, desc: '折射粉蓝星光的多面体水晶萝卜，种任意菜都有极低概率奇迹伴生！', diary: '泥土里偶尔结晶出的奇迹萝卜，对着灯光晃一晃能折射出整片小彩虹。' },
-    candy_turnip: { name: '彩虹糖果萝卜', ico: 'ur_candy_turnip', sell: 760, star: 4, w: 35, desc: '绑着丝带蝴蝶结的梦幻棒棒糖萝卜，散发甜甜的奶油香气～', diary: '天生自带丝带蝴蝶结的神秘甜品萝卜，团灵拔出来时差点直接舔了一口。' },
-    moon_melon:   { name: '月光水晶瓜',   ico: 'ur_moon_melon',   sell: 920, star: 5, w: 25, desc: '弯月形星云琉璃瓜，仿佛把一小片夜空封存进了果肉里！', diary: '据说只有被流星照耀过的星屑田才能长出，切开时能听见细碎风铃声。' },
+    gem_radish:      { name: '星钻宝石萝卜',   ico: 'ur_gem_radish',      sell: 680,  star: 4, w: 22, desc: '折射粉蓝星光的多面体水晶萝卜，种任意菜都有极低概率奇迹伴生！', diary: '泥土里偶尔结晶出的奇迹萝卜，对着灯光晃一晃能折射出整片小彩虹。' },
+    candy_turnip:    { name: '彩虹糖果萝卜',   ico: 'ur_candy_turnip',    sell: 760,  star: 4, w: 20, desc: '绑着丝带蝴蝶结的梦幻棒棒糖萝卜，散发甜甜的奶油香气～', diary: '天生自带丝带蝴蝶结的神秘甜品萝卜，团灵拔出来时差点直接舔了一口。' },
+    moon_melon:      { name: '月光水晶瓜',     ico: 'ur_moon_melon',      sell: 920,  star: 5, w: 16, desc: '弯月形星云琉璃瓜，仿佛把一小片夜空封存进了果肉里！', diary: '据说只有被流星照耀过的星屑田才能长出，切开时能听见细碎风铃声。' },
+    sakura_crystal:  { name: '樱晶冰花果',     ico: 'ur_sakura_crystal',  sell: 860,  star: 4, w: 18, desc: '五瓣樱花状粉晶冰花奇果，握在手里凉丝丝还带着春樱甜香～', diary: '只在春风与星露交汇的清晨凝结而成，花瓣边缘闪着细腻碎钻光泽。' },
+    star_cake_fruit: { name: '星云奶油泡芙果', ico: 'ur_star_cake_fruit', sell: 960,  star: 5, w: 14, desc: '顶着金星与草莓的天然奶油泡芙奇果，甜品控团灵的梦中情果！', diary: '长在泥土里却散发刚出炉的香草奶油味，连小蚂蚁都在旁边排队参观。' },
+    aurora_lotus:    { name: '极光琉璃莲',     ico: 'ur_aurora_lotus',    sell: 1180, star: 6, w: 10, desc: '折射虹彩极光的传说水晶莲花，珍贵无比的农庄终极奇迹！', diary: '花瓣如琉璃般半透明，夜里会悄悄把整片星屑田染上温柔极光。' },
   };
-  SN.UR_CROP_ORDER = ['gem_radish', 'candy_turnip', 'moon_melon'];
+  SN.UR_CROP_ORDER = ['gem_radish', 'candy_turnip', 'moon_melon', 'sakura_crystal', 'star_cake_fruit', 'aurora_lotus'];
 
   // p = 基础出现概率（收获成熟那一刻判定；施肥 ×3）
   SN.VARIANTS = {
@@ -128,14 +137,27 @@
     hat_chef:       { slot: 'hat',    name: '草莓厨师帽',   ico: 'acc_hat_chef',       rarity: 'R',  ox: 0, oy: -2.5, s: 0.96, set: 'patisserie' },
     neck_bowtie:    { slot: 'face',   name: '草莓格纹领结', ico: 'acc_neck_bowtie',    rarity: 'R',  ox: 0, oy: 5,    s: 0.82, anchor: 'neck', set: 'patisserie' },
     outfit_apron:   { slot: 'outfit', name: '草莓蕾丝围裙', ico: 'outfit_apron',       rarity: 'SR', set: 'patisserie' },
+    // v1.2 主题套装（9 件 = 3 套！和风祭典 / 星海航海 / 童话皇室）
+    hat_foxmask:     { slot: 'hat',    name: '祭典狐狸面具', ico: 'acc_hat_foxmask',    rarity: 'SR', ox: 1, oy: -2,   s: 0.96, set: 'festival' },
+    back_fan:        { slot: 'back',   name: '樱花折扇双翼', ico: 'acc_back_fan',       rarity: 'SR', ox: 0, oy: -2,   s: 0.98, flap: true, set: 'festival' },
+    outfit_kimono:   { slot: 'outfit', name: '樱花和风浴衣', ico: 'outfit_kimono',      rarity: 'SR', set: 'festival' },
+    hat_captain:     { slot: 'hat',    name: '星海小船长帽', ico: 'acc_hat_captain',    rarity: 'R',  ox: 0, oy: -2.5, s: 0.98, set: 'captain' },
+    face_monocle:    { slot: 'face',   name: '金框星链单片镜', ico: 'acc_face_monocle', rarity: 'R',  ox: 5, oy: 1,    s: 0.88, anchor: 'eyes', set: 'captain' },
+    outfit_captain:  { slot: 'outfit', name: '海军金扣外套', ico: 'outfit_captain',     rarity: 'SR', set: 'captain' },
+    hat_tiara:       { slot: 'hat',    name: '猫耳珍珠王冠', ico: 'acc_hat_tiara',      rarity: 'SR', ox: 0, oy: -3,   s: 0.96, set: 'royal_set' },
+    back_starcloak:  { slot: 'back',   name: '星河天鹅绒披风', ico: 'acc_back_starcloak', rarity: 'SR', ox: 0, oy: 2,  s: 1.00, set: 'royal_set' },
+    outfit_ballgown: { slot: 'outfit', name: '星纱梦幻礼裙', ico: 'outfit_ballgown',    rarity: 'SR', set: 'royal_set' },
   };
   SN.GEAR_ORDER = Object.keys(SN.GEAR);
   SN.GEAR_SETS = {
-    slumber:    { name: '睡衣派对套', items: ['hat_nightcap', 'face_sleepmask', 'outfit_pajama'], speedMul: 1.06, desc: '齐套干活速度 +6%，睡觉恢复更香甜～' },
-    witch:      { name: '魔法猫娘套', items: ['hat_witch', 'back_broom', 'outfit_witch'],         speedMul: 1.08, desc: '齐套干活速度 +8%，浑身冒魔法星光～' },
-    patisserie: { name: '甜点草莓套', items: ['hat_chef', 'neck_bowtie', 'outfit_apron'],         speedMul: 1.06, desc: '齐套干活速度 +6%，收获自带甜香～' },
+    slumber:    { name: '睡衣派对套', items: ['hat_nightcap', 'face_sleepmask', 'outfit_pajama'],     speedMul: 1.06, desc: '齐套干活速度 +6%，睡觉恢复更香甜～' },
+    witch:      { name: '魔法猫娘套', items: ['hat_witch', 'back_broom', 'outfit_witch'],             speedMul: 1.08, desc: '齐套干活速度 +8%，浑身冒魔法星光～' },
+    patisserie: { name: '甜点草莓套', items: ['hat_chef', 'neck_bowtie', 'outfit_apron'],             speedMul: 1.06, desc: '齐套干活速度 +6%，收获自带甜香～' },
+    festival:   { name: '和风祭典套', items: ['hat_foxmask', 'back_fan', 'outfit_kimono'],            speedMul: 1.07, desc: '齐套干活速度 +7%，仿佛置身樱花夏日祭～' },
+    captain:    { name: '星海航海套', items: ['hat_captain', 'face_monocle', 'outfit_captain'],       speedMul: 1.07, desc: '齐套干活速度 +7%，乘风破浪寻星宝！' },
+    royal_set:  { name: '童话皇室套', items: ['hat_tiara', 'back_starcloak', 'outfit_ballgown'],      speedMul: 1.08, desc: '齐套干活速度 +8%，小窝最闪耀的童话小殿下～' },
   };
-  SN.GEAR_SET_ORDER = ['slumber', 'witch', 'patisserie'];
+  SN.GEAR_SET_ORDER = ['slumber', 'witch', 'patisserie', 'festival', 'captain', 'royal_set'];
 
   // ---- 官方 8 尊 UR 猫娘手办（抽宝匣解锁 → 免费摆在草地展示，提供克制温馨的小光环，点击互动说台词！） ----
   SN.FIGURINES = {
@@ -151,7 +173,7 @@
   SN.FIGURINE_ORDER = Object.keys(SN.FIGURINES);
 
   SN.GACHA = {
-    gear:     { name: '装扮盲盒',     coins: 180, star: 2, coins5: 850, star5: 9, desc: '随机开出 22 件头饰/眼罩/翅膀/主题套装（重复返 1 星屑 + 40 金币）' },
+    gear:     { name: '装扮盲盒',     coins: 180, star: 2, coins5: 850, star5: 9, desc: '随机开出 31 件头饰/眼罩/翅膀/6 大主题套装（重复返 1 星屑 + 40 金币）' },
     dango:    { name: '星愿盲盒',     coins: 600, star: 5, pity: 10, maxDangos: 16, desc: '概率出 SR 樱花/星屑团灵，10 抽保底 SSR「悠怡猫猫」或「皇家麻薯」' },
     figurine: { name: '星光奢华宝匣', coins: 600, star: 4, coins10: 5400, star10: 36, pitySsr: 15, pityUr: 36, desc: '普通出暖心料理与主题家具，十连必出 SR+！15 抽保底 SSR 华丽限定家具，36 抽必出终极 UR 猫娘手办！' },
   };
@@ -168,14 +190,16 @@
   SN.ROOM_H = 208;
   SN.ROOM_FLOOR = 104;
 
-  // ---- 4 套原创室内主题家具套组（同屋集齐 3 件 / 6 件激活主题共鸣加成！） ----
+  // ---- 6 套原创室内主题家具套组（同屋集齐 3 件 / 6 件激活主题共鸣加成！） ----
   SN.FURN_SETS = {
-    cozy:     { name: '奶油猫屋', ico: 'furn_sofa',       desc: '经典软糯猫窝与奶油卧室系列', bonus3: { comfort: 12, stam: 0.08, mood: 0.08 }, bonus6: { comfort: 30, stam: 0.18, mood: 0.18 } },
-    mushroom: { name: '森菇童话', ico: 'furn_mush_bed',   desc: '童话斑点蘑菇与树洞森系家具套组', bonus3: { comfort: 15, stam: 0.10, mood: 0.10 }, bonus6: { comfort: 40, stam: 0.22, mood: 0.22 } },
-    winter:   { name: '雪绒冬夜', ico: 'furn_xmas_tree',  desc: '冬日圣诞树、暖炉壁炉与猫耳雪人套组', bonus3: { comfort: 15, stam: 0.10, mood: 0.12 }, bonus6: { comfort: 40, stam: 0.22, mood: 0.24 } },
-    starry:   { name: '星梦甜阁', ico: 'furn_star_piano', desc: '奢华星光钢琴、月光喷泉与星幕帐篷套组', bonus3: { comfort: 18, stam: 0.12, mood: 0.14 }, bonus6: { comfort: 50, stam: 0.26, mood: 0.28 } },
+    cozy:     { name: '奶油猫屋',   ico: 'furn_sofa',       desc: '经典软糯猫窝与奶油卧室系列',             bonus3: { comfort: 12, stam: 0.08, mood: 0.08 }, bonus6: { comfort: 30, stam: 0.18, mood: 0.18 } },
+    mushroom: { name: '森菇童话',   ico: 'furn_mush_bed',   desc: '童话斑点蘑菇与树洞森系家具套组',         bonus3: { comfort: 15, stam: 0.10, mood: 0.10 }, bonus6: { comfort: 40, stam: 0.22, mood: 0.22 } },
+    winter:   { name: '雪绒冬夜',   ico: 'furn_xmas_tree',  desc: '冬日圣诞树、暖炉壁炉与猫耳雪人套组',     bonus3: { comfort: 15, stam: 0.10, mood: 0.12 }, bonus6: { comfort: 40, stam: 0.22, mood: 0.24 } },
+    starry:   { name: '星梦甜阁',   ico: 'furn_star_piano', desc: '奢华星光钢琴、月光喷泉与星幕帐篷套组',   bonus3: { comfort: 18, stam: 0.12, mood: 0.14 }, bonus6: { comfort: 50, stam: 0.26, mood: 0.28 } },
+    zen:      { name: '和风茶室',   ico: 'furn_zen_bonsai', desc: '樱花屏风、暖暖被炉与抹茶茶柜和风套组',   bonus3: { comfort: 16, stam: 0.11, mood: 0.12 }, bonus6: { comfort: 44, stam: 0.24, mood: 0.24 } },
+    candy:    { name: '甜品糖果屋', ico: 'furn_candy_bed',  desc: '马卡龙软凳、棉花糖夜灯与草莓蛋糕床套组', bonus3: { comfort: 16, stam: 0.10, mood: 0.14 }, bonus6: { comfort: 46, stam: 0.24, mood: 0.26 } },
   };
-  SN.FURN_SET_ORDER = ['cozy', 'mushroom', 'winter', 'starry'];
+  SN.FURN_SET_ORDER = ['cozy', 'mushroom', 'winter', 'starry', 'zen', 'candy'];
 
   SN.FURN = {
     // === 套组 1：暖家星屑（经典 11 件） ===
@@ -211,19 +235,39 @@
     star_tent:     { set: 'starry',   name: '星空小帐篷',     ico: 'furn_star_tent',      rarity: 'SR',  cost: 1680, stam: 0.95, mood: 0.85, comfort: 70, seats: 2, seatDy: -16, glow: '#ffe8a8', layer: 'mid', desc: '挂满小星星灯的秘密基地 · 2 座' },
     star_piano:    { set: 'starry',   name: '星光象牙钢琴',   ico: 'furn_star_piano',     rarity: 'SSR', cost: 4200, gachaOnly: true, stam: 1.20, mood: 1.50, comfort: 125, seats: 1, seatDy: -18, glow: '#fff2b0', layer: 'back', desc: '✦ 奢华宝匣限定！演奏星屑小夜曲 · 舒适度 +125' },
     star_fountain: { set: 'starry',   name: '月光星屑喷泉',   ico: 'furn_star_fountain',  rarity: 'SSR', cost: 4200, gachaOnly: true, stam: 1.35, mood: 1.35, comfort: 125, seats: 0, glow: '#a8e4ff', layer: 'mid',  desc: '✦ 奢华宝匣限定！流淌月光星水的梦幻喷泉 · 舒适度 +125' },
+    // === 套组 5：和风茶室（6 件） ===
+    zen_rug:       { set: 'zen',      name: '樱边榻榻米席',   ico: 'furn_zen_rug',        rarity: 'N',   cost: 420,  stam: 0.20, mood: 0.34, comfort: 26, seats: 0, layer: 'floor', desc: '清香蔺草樱瓣圆席 · 舒适度 +26' },
+    zen_table:     { set: 'zen',      name: '樱花暖暖被炉',   ico: 'furn_zen_table',      rarity: 'SR',  cost: 1420, stam: 0.90, mood: 0.80, comfort: 64, seats: 2, seatDy: -22, glow: '#ffd6a8', layer: 'mid', desc: '摆满蜜橘与热茶的双人被炉 · 2 座' },
+    zen_screen:    { set: 'zen',      name: '春樱金箔屏风',   ico: 'furn_zen_screen',     rarity: 'R',   cost: 860,  stam: 0.25, mood: 0.52, comfort: 42, seats: 0, wall: true, layer: 'back', desc: '绘满樱枝的和风折屏 · 舒适度 +42' },
+    zen_lamp:      { set: 'zen',      name: '猫耳和纸行灯',   ico: 'furn_zen_lamp',       rarity: 'R',   cost: 720,  stam: 0.22, mood: 0.50, comfort: 38, seats: 0, glow: '#ffe4a3', layer: 'back', desc: '透出暖橘纸光的猫耳木灯 · 心情 +50%' },
+    zen_tea:       { set: 'zen',      name: '和风抹茶展示柜', ico: 'furn_zen_tea',        rarity: 'SR',  cost: 1280, stam: 0.40, mood: 0.55, comfort: 54, seats: 0, foodMul: 0.30, layer: 'back', desc: '陈列茶筅与樱花和菓子 · 料理效果 +30%' },
+    zen_bonsai:    { set: 'zen',      name: '满开樱花古盆景', ico: 'furn_zen_bonsai',     rarity: 'SSR', cost: 4000, gachaOnly: true, stam: 1.25, mood: 1.45, comfort: 120, seats: 0, glow: '#ffcce2', layer: 'mid', desc: '✦ 奢华宝匣限定！四季常开的粉樱盆景 · 舒适度 +120' },
+    // === 套组 6：甜品糖果屋（6 件） ===
+    candy_rug:     { set: 'candy',    name: '草莓华夫饼地毯', ico: 'furn_candy_rug',      rarity: 'N',   cost: 400,  stam: 0.18, mood: 0.34, comfort: 25, seats: 0, layer: 'floor', desc: '奶油格纹华夫饼软地毯 · 舒适度 +25' },
+    candy_stool:   { set: 'candy',    name: '三层马卡龙软凳', ico: 'furn_candy_stool',    rarity: 'N',   cost: 460,  stam: 0.36, mood: 0.34, comfort: 26, seats: 1, seatDy: -22, layer: 'mid', desc: '粉薄荷三色马卡龙圆凳 · 1 座' },
+    candy_table:   { set: 'candy',    name: '草莓奶油蛋糕桌', ico: 'furn_candy_table',    rarity: 'R',   cost: 840,  stam: 0.26, mood: 0.44, comfort: 38, seats: 0, foodMul: 0.32, layer: 'mid', desc: '香甜草莓鲜奶油圆桌 · 料理效果 +32%' },
+    candy_fridge:  { set: 'candy',    name: '马卡龙甜品冷柜', ico: 'furn_candy_fridge',   rarity: 'SR',  cost: 1380, stam: 0.45, mood: 0.62, comfort: 58, seats: 0, wall: true, layer: 'back', desc: '摆满纸杯蛋糕的梦幻冷藏柜 · 舒适度 +58' },
+    candy_lamp:    { set: 'candy',    name: '棉花糖云朵夜灯', ico: 'furn_candy_lamp',     rarity: 'R',   cost: 760,  stam: 0.24, mood: 0.54, comfort: 40, seats: 0, glow: '#ffd6ee', layer: 'back', desc: '蓬松发光粉白棉花糖落地灯 · 心情 +54%' },
+    candy_bed:     { set: 'candy',    name: '草莓奶油公主床', ico: 'furn_candy_bed',      rarity: 'SSR', cost: 4200, gachaOnly: true, stam: 1.45, mood: 1.35, comfort: 124, seats: 2, seatDy: -30, isBed: true, glow: '#ffd4e8', layer: 'mid', desc: '✦ 奢华宝匣限定！草莓顶饰奶油双人床 · 舒适度 +124' },
   };
   SN.FURN_ORDER = Object.keys(SN.FURN);
 
-  // ---- 玩法三：草地灵蝶捕虫（随手点一下就抓进图鉴拿收益！） ----
+  // ---- 玩法三：草地灵蝶捕虫（12 种四季天气联动灵蝶，随手点一下就抓进图鉴拿收益！） ----
   SN.BUGS = {
-    cabbage:     { name: '奶油菜粉蝶', ico: 'bug_cabbage',     rarity: 'N',  sell: 22,  star: 0, w: 42, diary: '最喜欢绕着刚发芽的小胡萝卜打转，翅膀扑棱起来像会飞的奶糖片。' },
-    morpho:      { name: '晴空蓝闪蝶', ico: 'bug_morpho',      rarity: 'R',  sell: 56,  star: 0, w: 25, diary: '阳光下会折射出宝石般晴空蓝光的灵蝶，团灵们追着它能跑半圈草地。' },
-    swallowtail: { name: '柠檬凤尾蝶', ico: 'bug_swallowtail', rarity: 'R',  sell: 68,  star: 0, w: 20, diary: '带着清爽柠檬香气的金黄大蝴蝶，停在向日葵花瓣上时几乎融为一体。' },
-    sakura:      { name: '樱花霓裳蝶', ico: 'bug_sakura',      rarity: 'SR', sell: 150, star: 1, w: 8,  diary: '翅膀边缘印着小小粉红爱心，樱花微风里出现概率翻倍！' },
-    moonmoth:    { name: '月光萤灵蛾', ico: 'bug_moonmoth',    rarity: 'SR', sell: 180, star: 1, w: 4,  diary: '散发温柔薄荷金荧光的夜间小精灵，星夜时最容易被星灯吸引而来。' },
-    nebula:      { name: '银河星翼蝶', ico: 'bug_nebula',      rarity: 'UR', sell: 680, star: 4, w: 1,  diary: '将一整条微缩银河折叠在水晶蝶翼中的奇迹灵蝶，轻点一下便会洒下满天星屑！' },
+    cabbage:        { name: '奶油菜粉蝶',   ico: 'bug_cabbage',        rarity: 'N',  sell: 22,  star: 0, w: 26, diary: '最喜欢绕着刚发芽的小胡萝卜打转，翅膀扑棱起来像会飞的奶糖片。' },
+    clover:         { name: '四叶草绿蝶',   ico: 'bug_clover',         rarity: 'N',  sell: 28,  star: 0, w: 20, diary: '薄荷绿翅脉像幸运四叶草的小蝶，听说遇见它今天抽卡会顺手！' },
+    morpho:         { name: '晴空蓝闪蝶',   ico: 'bug_morpho',         rarity: 'R',  sell: 56,  star: 0, w: 14, diary: '阳光下会折射出宝石般晴空蓝光的灵蝶，团灵们追着它能跑半圈草地。' },
+    swallowtail:    { name: '柠檬凤尾蝶',   ico: 'bug_swallowtail',    rarity: 'R',  sell: 68,  star: 0, w: 11, diary: '带着清爽柠檬香气的金黄大蝴蝶，停在向日葵花瓣上时几乎融为一体。' },
+    amber:          { name: '琥珀枫叶蝶',   ico: 'bug_amber',          rarity: 'R',  sell: 74,  star: 0, w: 9,  diary: '暖橘焦糖色如秋日枫叶的优雅蝴蝶，晚霞时翅膀会泛起蜜糖光泽。' },
+    frost:          { name: '雪晶冰翼蝶',   ico: 'bug_frost',          rarity: 'R',  sell: 88,  star: 0, w: 6,  diary: '翅膀刻着细腻六角雪花纹，飞雪天里出现概率 ×3！' },
+    sakura:         { name: '樱花霓裳蝶',   ico: 'bug_sakura',         rarity: 'SR', sell: 150, star: 1, w: 4.5, diary: '翅膀边缘印着小小粉红爱心，樱花微风里出现概率 ×3！' },
+    raindrop:       { name: '水滴琉璃蝶',   ico: 'bug_raindrop',       rarity: 'SR', sell: 165, star: 1, w: 3.5, diary: '如雨后水珠般透亮的水晶蝶，小雨天水坑旁出现概率 ×3！' },
+    moonmoth:       { name: '月光萤灵蛾',   ico: 'bug_moonmoth',       rarity: 'SR', sell: 180, star: 1, w: 2.5, diary: '散发温柔薄荷金荧光的夜间小精灵，星夜时最容易被星灯吸引而来。' },
+    firefly_queen:  { name: '萤火女王蛾',   ico: 'bug_firefly_queen',  rarity: 'SR', sell: 215, star: 2, w: 2.0, diary: '毛茸茸的暖金丝绒夜蛾，星夜飞舞时会拖出一串萤火微光（夜晚 ×3）！' },
+    nebula:         { name: '银河星翼蝶',   ico: 'bug_nebula',         rarity: 'UR', sell: 680, star: 4, w: 0.8, diary: '将一整条微缩银河折叠在水晶蝶翼中的奇迹灵蝶，轻点一下便会洒下满天星屑！' },
+    star_dragonfly: { name: '星海水晶蜻蜓', ico: 'bug_star_dragonfly', rarity: 'UR', sell: 780, star: 5, w: 0.7, diary: '虹彩水晶薄翼的星海神兽蜻蜓，星夜降临时出现概率翻倍！' },
   };
-  SN.BUG_ORDER = ['cabbage', 'morpho', 'swallowtail', 'sakura', 'moonmoth', 'nebula'];
+  SN.BUG_ORDER = ['cabbage', 'clover', 'morpho', 'swallowtail', 'amber', 'frost', 'sakura', 'raindrop', 'moonmoth', 'firefly_queen', 'nebula', 'star_dragonfly'];
 
   // ---- 玩法四：星海热气球探险（定时挂机收宝 + 8 件秘境珍宝收集） ----
   SN.EXPEDITIONS = {
@@ -247,10 +291,14 @@
   SN.RELIC_ORDER = Object.keys(SN.RELICS);
 
   SN.DISHES = {
-    carrot_cake:   { name: '胡萝卜小蛋糕', ico: 'dish_carrot_cake',   rarity: 'N',  ing: { carrot: 2 },                buyCoins: 45,  stam: 42,  mood: 25, speedMul: 1.15, dur: 300, desc: '体力 +42 · 心情 +25 · 干活 ×1.15（5分）' },
-    tomato_soup:   { name: '暖呼呼番茄汤', ico: 'dish_tomato_soup',   rarity: 'R',  ing: { tomato: 2 },                buyCoins: 110, stam: 60,  mood: 36, speedMul: 1.22, dur: 480, desc: '体力 +60 · 心情 +36 · 干活 ×1.22（8分）' },
-    berry_parfait: { name: '草莓奶油芭菲', ico: 'dish_berry_parfait', rarity: 'SR', ing: { strawberry: 1, carrot: 1 }, buyCoins: 180, stam: 80,  mood: 58, speedMul: 1.30, dur: 600, desc: '体力 +80 · 心情 +58 · 干活 ×1.30（10分）' },
-    fish_bento:    { name: '星光小鱼便当', ico: 'dish_fish_bento',    rarity: 'SR', ing: { carp: 2, star: 1 },         buyCoins: 220, stam: 100, mood: 100, speedMul: 1.42, dur: 720, desc: '体力心情全满 · 干活 ×1.42（12分）' },
+    carrot_cake:   { name: '胡萝卜小蛋糕', ico: 'dish_carrot_cake',   rarity: 'N',   ing: { carrot: 2 },                     buyCoins: 45,  stam: 42,  mood: 25,  speedMul: 1.15, dur: 300, desc: '体力 +42 · 心情 +25 · 干活 ×1.15（5分）' },
+    pumpkin_pie:   { name: '奶油南瓜派',   ico: 'dish_pumpkin_pie',   rarity: 'R',   ing: { pumpkin: 1, corn: 1 },           buyCoins: 95,  stam: 56,  mood: 38,  speedMul: 1.20, dur: 420, desc: '体力 +56 · 心情 +38 · 干活 ×1.20（7分）' },
+    tomato_soup:   { name: '暖呼呼番茄汤', ico: 'dish_tomato_soup',   rarity: 'R',   ing: { tomato: 2 },                     buyCoins: 110, stam: 60,  mood: 36,  speedMul: 1.22, dur: 480, desc: '体力 +60 · 心情 +36 · 干活 ×1.22（8分）' },
+    grape_soda:    { name: '紫晶星空汽水', ico: 'dish_grape_soda',    rarity: 'R',   ing: { grape: 1, blueberry: 1 },        buyCoins: 135, stam: 64,  mood: 56,  speedMul: 1.24, dur: 540, desc: '体力 +64 · 心情 +56 · 干活 ×1.24（9分）' },
+    berry_parfait: { name: '草莓奶油芭菲', ico: 'dish_berry_parfait', rarity: 'SR',  ing: { strawberry: 1, carrot: 1 },      buyCoins: 180, stam: 80,  mood: 58,  speedMul: 1.30, dur: 600, desc: '体力 +80 · 心情 +58 · 干活 ×1.30（10分）' },
+    sakura_mochi:  { name: '樱花大福茶点', ico: 'dish_sakura_mochi',  rarity: 'SR',  ing: { sakura_berry: 1, radish: 1 },    buyCoins: 210, stam: 88,  mood: 82,  speedMul: 1.34, dur: 660, desc: '体力 +88 · 心情 +82 · 干活 ×1.34（11分）' },
+    fish_bento:    { name: '星光小鱼便当', ico: 'dish_fish_bento',    rarity: 'SR',  ing: { carp: 2, star: 1 },              buyCoins: 220, stam: 100, mood: 100, speedMul: 1.42, dur: 720, desc: '体力心情全满 · 干活 ×1.42（12分）' },
+    star_feast:    { name: '星海梦幻全席', ico: 'dish_star_feast',    rarity: 'SSR', ing: { starfruit: 1, clown: 1, peach: 1 }, buyCoins: 360, stam: 100, mood: 100, speedMul: 1.48, dur: 900, desc: '传说全席：体力心情全满 · 干活 ×1.48（15分）' },
   };
 
   // ---- 星屑祈愿升级（长线金币出口：数值克制渐进，最高 Lv.10） + 星屑置换 ----
@@ -305,14 +353,18 @@
     { id: 'earn_100k', name: '十万小富翁',   desc: '累计赚取 100,000 金币',   metric: 'earned', goal: 100000,  star: 10 },
     { id: 'earn_1m',   name: '百万星窝大亨', desc: '累计赚取 1,000,000 金币', metric: 'earned', goal: 1000000, star: 20, tickets: 2 },
   ];
-  SN.DISH_ORDER = ['carrot_cake', 'tomato_soup', 'berry_parfait', 'fish_bento'];
+  SN.DISH_ORDER = ['carrot_cake', 'pumpkin_pie', 'tomato_soup', 'grape_soda', 'berry_parfait', 'sakura_mochi', 'fish_bento', 'star_feast'];
   SN.ING_NAME = {
-    carrot: '胡萝卜', tomato: '番茄', blueberry: '月亮蓝莓', strawberry: '草莓', peach: '蜜桃小瓜', sunflower: '星光向日葵',
-    carp: '小鲫鱼', star: '星星鱼', sakura: '樱花水母鱼', koi: '彩虹锦鲤', whale: '云朵小鲸鱼', nebula: '星云猫耳鱼',
+    carrot: '胡萝卜', radish: '樱桃小萝卜', tomato: '番茄', blueberry: '月亮蓝莓', corn: '黄金甜玉米', strawberry: '草莓',
+    pumpkin: '奶油小南瓜', peach: '蜜桃小瓜', grape: '紫晶葡萄', sunflower: '星光向日葵', sakura_berry: '樱花莓果', starfruit: '梦境杨桃',
+    carp: '小鲫鱼', goldfish: '琉金小金鱼', star: '星星鱼', clown: '糖果小丑鱼', angel: '丝带神仙鱼', sakura: '樱花水母鱼',
+    axolotl: '粉萌美西螈', seahorse: '星光海马', koi: '彩虹锦鲤', whale: '云朵小鲸鱼', nebula: '星云猫耳鱼', aurora_koi: '极光仙女鱼',
   };
   SN.ING_ICO = {
-    carrot: 'icon_carrot', tomato: 'icon_tomato', blueberry: 'icon_blueberry', strawberry: 'icon_strawberry', peach: 'icon_peach', sunflower: 'icon_sunflower',
-    carp: 'icon_fish_carp', star: 'icon_fish_star', sakura: 'icon_fish_sakura', koi: 'icon_fish_koi', whale: 'icon_fish_whale', nebula: 'icon_fish_nebula',
+    carrot: 'icon_carrot', radish: 'icon_radish', tomato: 'icon_tomato', blueberry: 'icon_blueberry', corn: 'icon_corn', strawberry: 'icon_strawberry',
+    pumpkin: 'icon_pumpkin', peach: 'icon_peach', grape: 'icon_grape', sunflower: 'icon_sunflower', sakura_berry: 'icon_sakura_berry', starfruit: 'icon_starfruit',
+    carp: 'icon_fish_carp', goldfish: 'icon_fish_goldfish', star: 'icon_fish_star', clown: 'icon_fish_clown', angel: 'icon_fish_angel', sakura: 'icon_fish_sakura',
+    axolotl: 'icon_fish_axolotl', seahorse: 'icon_fish_seahorse', koi: 'icon_fish_koi', whale: 'icon_fish_whale', nebula: 'icon_fish_nebula', aurora_koi: 'icon_fish_aurora_koi',
   };
   SN.HIRE_GROWTH = 2.4;
   SN.FERT_PRICE = 80;
@@ -321,16 +373,22 @@
   SN.TASK_BIAS = { harvest: 0, water: 30, sow: 60, fert: 90, fish: 140 };
   SN.TASK_LABEL = { water: '浇水', sow: '播种', fert: '施肥', harvest: '收获', fish: '钓鱼' };
 
-  // ---- 钓鱼（含 3 种奇幻创意鱼：SR 樱花水母鱼、UR 云朵小鲸鱼、UR 星云猫耳鱼！） ----
+  // ---- 钓鱼（12 种水产：含 4 种 SR 奇幻生物 + 3 种 UR 传说灵鱼！） ----
   SN.FISH = {
-    carp:   { name: '小鲫鱼',     sell: 8,   w: 65,  ico: 'icon_fish_carp',   rarity: 'N',  diary: '池塘里最热情的常驻小鱼，看见浮漂晃一下就会好奇地凑过来啄一口。' },
-    star:   { name: '星星鱼',     sell: 40,  w: 22,  ico: 'icon_fish_star',   rarity: 'R',  diary: '鳞片像落进水里的碎星屑，摆尾巴时会在水面留下一小道亮晶晶的波纹。' },
-    sakura: { name: '樱花水母鱼', sell: 95,  w: 8,   ico: 'icon_fish_sakura', rarity: 'SR', diary: '半透明的粉白樱花伞裙在池水里一开一合，钓上来时还飘着淡淡花香。' },
-    koi:    { name: '彩虹锦鲤',   sell: 180, w: 3.8, ico: 'icon_fish_koi',    rarity: 'SR', diary: '游过池底时会拖出七彩水波的幸运锦鲤，据说摸过尾巴的人抽盲盒容易欧！' },
-    whale:  { name: '云朵小鲸鱼', sell: 680, w: 0.7, ico: 'icon_fish_whale',  rarity: 'UR', star: 4, diary: '误把倒映白云的池塘当成天空游下来的迷你云鲸，喷出的水花是棉花糖味的！' },
-    nebula: { name: '星云猫耳鱼', sell: 880, w: 0.5, ico: 'icon_fish_nebula', rarity: 'UR', star: 5, diary: '长着软软猫耳与银河鱼尾的传说灵鱼，只在最温柔的池塘里现身一次。' },
+    carp:       { name: '小鲫鱼',     sell: 8,   w: 36,   ico: 'icon_fish_carp',       rarity: 'N',  diary: '池塘里最热情的常驻小鱼，看见浮漂晃一下就会好奇地凑过来啄一口。' },
+    goldfish:   { name: '琉金小金鱼', sell: 12,  w: 22,   ico: 'icon_fish_goldfish',   rarity: 'N',  diary: '游起来尾巴像橘白丝绸一样飘逸的小金鱼，最爱晒水面上的暖阳光。' },
+    star:       { name: '星星鱼',     sell: 40,  w: 14,   ico: 'icon_fish_star',       rarity: 'R',  diary: '鳞片像落进水里的碎星屑，摆尾巴时会在水面留下一小道亮晶晶的波纹。' },
+    clown:      { name: '糖果小丑鱼', sell: 48,  w: 9,    ico: 'icon_fish_clown',      rarity: 'R',  diary: '白橘条纹像水果硬糖一样鲜亮的圆胖小鱼，性格活泼到爱吐心形泡泡。' },
+    angel:      { name: '丝带神仙鱼', sell: 62,  w: 6.5,  ico: 'icon_fish_angel',      rarity: 'R',  diary: '拖着冰蓝丝带长鳍优雅滑水的池塘舞者，游过时水波都变安静了。' },
+    sakura:     { name: '樱花水母鱼', sell: 95,  w: 3.8,  ico: 'icon_fish_sakura',     rarity: 'SR', diary: '半透明的粉白樱花伞裙在池水里一开一合，钓上来时还飘着淡淡花香。' },
+    axolotl:    { name: '粉萌美西螈', sell: 115, w: 2.4,  ico: 'icon_fish_axolotl',    rarity: 'SR', diary: '长着软软粉羽鳃、永远挂着呆萌微笑的水底小精灵，团灵想和它贴贴！' },
+    seahorse:   { name: '星光海马',   sell: 135, w: 1.6,  ico: 'icon_fish_seahorse',   rarity: 'SR', diary: '薰衣草紫肚皮里仿佛藏着微光碎星的迷你海马，尾巴会卷住水草打盹。' },
+    koi:        { name: '彩虹锦鲤',   sell: 180, w: 3.2,  ico: 'icon_fish_koi',        rarity: 'SR', diary: '游过池底时会拖出七彩水波的幸运锦鲤，据说摸过尾巴的人抽盲盒容易欧！' },
+    whale:      { name: '云朵小鲸鱼', sell: 680, w: 0.55, ico: 'icon_fish_whale',      rarity: 'UR', star: 4, diary: '误把倒映白云的池塘当成天空游下来的迷你云鲸，喷出的水花是棉花糖味的！' },
+    nebula:     { name: '星云猫耳鱼', sell: 880, w: 0.50, ico: 'icon_fish_nebula',     rarity: 'UR', star: 5, diary: '长着软软猫耳与银河鱼尾的传说灵鱼，只在最温柔的池塘里现身一次。' },
+    aurora_koi: { name: '极光仙女鱼', sell: 980, w: 0.45, ico: 'icon_fish_aurora_koi', rarity: 'UR', star: 5, diary: '戴着小金冠、拖曳彩虹极光纱尾的池塘女王，现身时整个水面都会发光！' },
   };
-  SN.FISH_ORDER = ['carp', 'star', 'sakura', 'koi', 'whale', 'nebula'];
+  SN.FISH_ORDER = ['carp', 'goldfish', 'star', 'clown', 'angel', 'sakura', 'axolotl', 'seahorse', 'koi', 'whale', 'nebula', 'aurora_koi'];
   SN.FISH_WAIT = [150, 300];
   SN.isPond = (it) => !!it && it.t === 'decor' && it.k === 'pond';
 
@@ -399,6 +457,22 @@
   };
   SN.PERS_ORDER = ['cheer', 'lazy', 'timid'];
 
+  // ---- 团灵双人偶遇微对话（草地上两只空闲团灵靠得近时偶尔互相搭话！） ----
+  SN.DANGO_CHATS = [
+    ['今天地里的萝卜闻起来好甜！', '分我一半嘛，我帮你浇水～'],
+    ['听说池塘里游来了极光仙女鱼！', '真的吗？！快去架好小鱼竿！'],
+    ['屋里新摆的被炉暖呼呼的～', '等收完这茬一起钻进去吃橘子！'],
+    ['主人今天也一直在屏幕前忙呢…', '那我们更要乖乖帮主人多赚金币！'],
+    ['刚刚飞过去一只闪闪的星海蜻蜓！', '哇快喊主人点它！别飞走啦～'],
+    ['我戴这顶小帽子可爱吗？', '超可爱！像童话里走出来的小团子！'],
+    ['肚肚咕噜叫了…想吃南瓜派…', '再干两轮活就去厨房蹭点心！'],
+    ['你猜热气球这次会带啥回来？', '我希望是一张软软的棉花糖地毯！'],
+    ['呼…风吹着草地好想打个盹…', '喂别睡呀，菜地还要靠我们呢哈哈'],
+    ['樱花莓果熟了以后亮晶晶的！', '配抹茶大福一定超级好吃！'],
+    ['哇你身上的新套装闪闪发光诶！', '嘿嘿，主人给我从盲盒抽的！'],
+    ['今天的小窝也很和平治愈呢～', '嗯！能和大家在一起真好！'],
+  ];
+
   // ---- 5 大室外庭院建造主题（数值克制温和，摆齐指定种数激活庭院光环！） ----
   SN.DECOR_THEMES = {
     pastoral: { name: '田园牧歌', ico: 'decor_windmill',     need: 8, aura: { grow: 0.04 },            bonusText: '作物生长速度 +4%' },
@@ -412,8 +486,10 @@
   // 建造目录（5 栋主题小屋 + 33 件 4 大主题室外装饰 + 8 尊官方 UR 猫娘手办！）
   SN.CATALOG = {
     plot: {
-      wood:  { name: '木框田', cost: 150, thumb: 'plot_wood_dry' },
-      stone: { name: '石砌田', cost: 220, thumb: 'plot_stone_dry' },
+      wood:   { name: '木框田',     cost: 150, thumb: 'plot_wood_dry' },
+      stone:  { name: '石砌田',     cost: 220, thumb: 'plot_stone_dry' },
+      sakura: { name: '樱花花框田', cost: 320, thumb: 'plot_sakura_dry' },
+      starry: { name: '星晶琉璃田', cost: 520, thumb: 'plot_starry_dry' },
     },
     house: {
       blue:     { name: '冰蓝小屋', cost: 0,     thumb: 'house_blue' },

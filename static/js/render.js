@@ -1,4 +1,4 @@
-﻿/* render.js — Canvas 渲染：草地、田地、作物、团灵、特效。
+/* render.js — Canvas 渲染：草地、田地、作物、团灵、特效。
  * 画面的 alpha 通道同时就是小窗的轮廓（透明处 = 桌面透出来），所以这里的每一笔都要想「会不会被当成实体」。 */
 (function (G) {
   'use strict';
@@ -29,7 +29,7 @@
       const im = new Image();
       im.onload = () => res();
       im.onerror = () => { console.warn('missing sprite', k); res(); };
-      im.src = `assets/img/${k}.png?v=110`;
+      im.src = `assets/img/${k}.png?v=120`;
       IMGS[k] = im;
     })));
   };
@@ -338,6 +338,8 @@
       for (let i = 0; i < 30; i++) fx.push({ k: i % 3 === 0 ? 'petal' : 'spark', x: x + (Math.random() * 76 - 38), y: y - 34 - Math.random() * 44, vx: (Math.random() - 0.5) * 110, vy: -45 - Math.random() * 65, ttl: 1.5 + Math.random() * 0.6, t: 0, s: 0.24 + Math.random() * 0.18, r: Math.random() * 6 });
     } else if (e.type === 'poke_figurine' && e.item) {
       for (let i = 0; i < 7; i++) fx.push({ k: i % 2 ? 'heart' : 'spark', x: e.item.x + (Math.random() * 42 - 21), y: e.item.y - 44 - Math.random() * 28, vx: (Math.random() - 0.5) * 32, vy: -28 - Math.random() * 22, ttl: 1.2, t: 0, s: 0.18 });
+    } else if (e.type === 'poke_decor' && e.item) {
+      for (let i = 0; i < 9; i++) fx.push({ k: i % 3 === 0 ? 'petal' : 'spark', x: e.item.x + (Math.random() * 54 - 27), y: e.item.y - 44 - Math.random() * 34, vx: (Math.random() - 0.5) * 44, vy: -28 - Math.random() * 26, ttl: 1.15, t: 0, s: 0.18 + Math.random() * 0.1, r: Math.random() * 6 });
     } else if (e.type === 'fishmiss' && e.pond) {
       const C = pondCenter(e.pond);
       fx.push({ k: 'text', x: C.x, y: C.y - 40, vy: -20, ttl: 1.3, t: 0, text: e.early ? '太急了，鱼吓跑啦' : '鱼跑掉了…', bg: '#ffffff' });
@@ -639,7 +641,14 @@
           ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(it.x, gy, rad * pulse, 0, 6.3); ctx.fill();
           ctx.restore();
         }
-        spr(SN.spriteKey(it), it.x, it.y, { alpha: UI.dragBad && UI.dragBad.id === it.id ? 0.55 : 1 });
+        const hop = it._hopT > 0 ? Math.sin((it._hopT / 0.6) * Math.PI) * 6 : 0;
+        const dsy = hop ? 1 + 0.035 * Math.sin((it._hopT / 0.6) * Math.PI) : 1;
+        spr(SN.spriteKey(it), it.x, it.y - hop, { sx: 1 / Math.sqrt(dsy), sy: dsy, alpha: UI.dragBad && UI.dragBad.id === it.id ? 0.55 : 1 });
+        if (it._say) {
+          const a = Math.min(1, it._say.t / 0.35);
+          const ay = (G.ATLAS[SN.spriteKey(it)] && G.ATLAS[SN.spriteKey(it)].ay) || 68;
+          if (R._bubbles) R._bubbles.push({ text: it._say.text, x: it.x, y: it.y - Math.min(108, ay + 6) - hop, alpha: a, bg: '#fffaf0', prio: 4, t: it._say.t });
+        }
         if (isWonder) {
           const sx = it.x + Math.sin(t * 2.1 + it.id) * 28;
           const sy = it.y - 74 + Math.cos(t * 2.7 + it.id) * 16;
@@ -1387,7 +1396,7 @@
           // 睡在双人床上时给小肚子盖上一条柔柔的小被角，超级治愈！
           if (seatF && seatF.isBed && d.rSt === 'nap') {
             ctx.save();
-            ctx.fillStyle = seatIt.k === 'bed_canopy' ? 'rgba(248, 206, 232, 0.86)' : seatIt.k === 'mush_bed' ? 'rgba(255, 224, 186, 0.9)' : 'rgba(176, 218, 250, 0.86)';
+            ctx.fillStyle = seatIt.k === 'candy_bed' ? 'rgba(255, 206, 226, 0.9)' : seatIt.k === 'bed_canopy' ? 'rgba(248, 206, 232, 0.86)' : seatIt.k === 'mush_bed' ? 'rgba(255, 224, 186, 0.9)' : 'rgba(176, 218, 250, 0.86)';
             ctx.strokeStyle = NAVY; ctx.lineWidth = 1.6;
             rr(ctx, d.rx - 18, d.ry - 14, 36, 15, 7);
             ctx.fill(); ctx.stroke();

@@ -326,7 +326,7 @@ class StardustNestPlugin(NekoPluginBase):
         if self._bridge.httpd is None:
             self._bridge.start()
         return (f"{_plugin_origin()}/plugin/{PLUGIN_ID}/ui/widget.html"
-                f"?b={self._bridge.port}&k={self._bridge.token}&v=110")
+                f"?b={self._bridge.port}&k={self._bridge.token}&v=120")
 
     def _auto_open_thread(self):
         # 独立守护线程：不依赖事件循环（生命周期钩子返回后循环可能就没了）
@@ -380,7 +380,11 @@ class StardustNestPlugin(NekoPluginBase):
     async def garden_status(self, **_):
         self._make_widget()
         save = await asyncio.to_thread(self._bridge.load)
-        crops = {"carrot": 180, "tomato": 600, "strawberry": 1800}
+        crops = {
+            "carrot": 180, "radish": 300, "tomato": 600, "blueberry": 900,
+            "corn": 1200, "strawberry": 1800, "pumpkin": 2100, "peach": 2700,
+            "grape": 3300, "sunflower": 4200, "sakura_berry": 5400, "starfruit": 7200,
+        }
         return Ok({"summary": neko_voice.summarize_save(save, crops, {}, {})})
 
     @ui.action(id="probe", label=tr("entries.probe.name", default="环境自检"), icon="search")

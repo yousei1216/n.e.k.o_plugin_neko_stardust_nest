@@ -38,6 +38,16 @@
     if (e.type === 'harvest' || e.type === 'catch' || e.type === 'catch_bug' || e.type === 'exp_claim') {
       UI.dirty = UI.dirty || S.settings.tab === 'codex';
     }
+    if (SN.SFX) {
+      if (e.type === 'pet') SN.SFX.play(S, 'pet');
+      else if (e.type === 'harvest') SN.SFX.play(S, e.variant !== 'normal' ? 'rare' : 'harvest');
+      else if (e.type === 'catch') SN.SFX.play(S, e.isUr ? 'ur' : e.variant !== 'normal' ? 'rare' : 'harvest');
+      else if (e.type === 'catch_bug') SN.SFX.play(S, e.def && e.def.rarity === 'UR' ? 'ur' : 'bug');
+      else if (e.type === 'ur_crop' || e.type === 'gacha_figurine') SN.SFX.play(S, 'ur');
+      else if (e.type === 'gacha_luxury' && (e.rarity === 'SSR' || e.rarity === 'UR')) SN.SFX.play(S, 'ur');
+      else if (e.type === 'gacha_dango' && e.rarity === 'SSR') SN.SFX.play(S, 'ur');
+      else if (e.type === 'wish' || e.type === 'exp_claim' || e.type === 'poke_decor' || e.type === 'poke_figurine') SN.SFX.play(S, 'chime');
+    }
     if (SN.Neko) SN.Neko.onEvent(e, S);          // 猫娘联动钩子
   }
   UI.emit = emit;

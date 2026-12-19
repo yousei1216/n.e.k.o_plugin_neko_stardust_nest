@@ -66,7 +66,7 @@
       dishes: { carrot_cake: 1 },
       settings: {
         autoSow: 'carrot', autoFert: true, snap: true, brush: 'carrot', tab: 'farm', open: true, theme: 'sky',
-        zen: false,
+        zen: false, sfx: false,
         env: { time: 'auto', weather: 'auto' },
         win: { h: SN.DEFAULT_H, wp: 100, al: 'left', op: 100, ui: 100, zoom: 100 },
         tv: { size: 'm', al: 'center', lift: 212 },
@@ -292,6 +292,7 @@
     S.settings.tab = ['farm', 'dango', 'build', 'codex', 'settings'].includes(st.tab) ? st.tab : 'farm';
     S.settings.theme = SN.THEMES[st.theme] ? st.theme : 'sky';
     S.settings.zen = !!st.zen;
+    S.settings.sfx = !!st.sfx;
     const evc = st.env && typeof st.env === 'object' ? st.env : {};
     S.settings.env = {
       time: SN.ENV_TIMES && SN.ENV_TIMES[evc.time] ? evc.time : 'auto',
@@ -818,6 +819,12 @@
     if (d.emoT > 0 && (d.emoT -= dt) <= 0) d.emo = null;
     if (d.bonkT > 0) d.bonkT -= dt;
     if (d.say && (d.say.t -= dt) <= 0) d.say = null;
+    if (d._reply && (d._reply.delay -= dt) <= 0) {
+      const rep = d._reply; d._reply = null;
+      if (!d.inHouse && !d.say && !(S.settings && S.settings.zen)) {
+        d.say = { text: rep.text, t: 2.8 }; d.emo = 'happy'; d.emoT = 1.6;
+      }
+    }
     if (d.inHouse) {
       if (env.headless) { d.inHouse = false; d.stamina = 100; d.mood = Math.max(d.mood || 85, 85); }
       else { stepInHouse(S, d, dt, emit); return; }
@@ -977,7 +984,10 @@
       if (sakura && !d.inHouse) d.mood = Math.min(100, (d.mood ?? 85) + dt * 0.35);
       stepDango(S, d, dt, env, emit);
     }
-    if (!env.headless) tickBugs(S, dt, curEnv);
+    if (!env.headless) {
+      tickBugs(S, dt, curEnv);
+      tickDangoChats(S, dt);
+    }
     // 一起看 B 站真实陪伴奖励：小电视真正在播放视频时，每满 3 分钟送爆米花星屑！
     if (!env.headless && S.tv && S.tv.open && S.tv.playing) {
       S.stats = S.stats || {};
@@ -1409,6 +1419,49 @@
     return line;
   };
 
+  const DECOR_POKE = {
+    windchime:       ['叮铃铃～风吹过猫耳风铃真好听♪', '叮当～清脆的风铃声带来好运！'],
+    carousel:        ['♪ 星河旋转木马亮起梦幻彩灯！', '叮咚～像在童话游乐园里转圈圈♪'],
+    ferris_wheel:    ['✨ 梦幻摩天轮缓缓闪烁星光～', '从摩天轮顶端能看见整片星海！'],
+    golden_cat:      ['招财猫摇摇小爪：财运滚滚来喵～', '金光闪闪！今天也会大丰收！'],
+    fountain_cat:    ['哗啦啦～喷泉溅起亮晶晶的水花～', '清凉的星水池，团灵们最爱围观！'],
+    bamboo_fountain: ['咚——清脆的竹筒敲石声好治愈～', '咕嘟咕嘟…和风庭院好安静呀'],
+    windmill:        ['呼呼～小风车迎着微风转起来啦！', '微风吹过麦田和花圃～'],
+  };
+  SN.isInteractiveDecor = (it) => !!(it && it.t === 'decor' && DECOR_POKE[it.k]);
+
+  SN.pokeDecor = function (S, it, emit) {
+    if (!SN.isInteractiveDecor(it)) return null;
+    const lines = DECOR_POKE[it.k];
+    const text = lines[Math.floor(rnd() * lines.length)];
+    it._hopT = 0.6;
+    it._say = { text, t: 2.6 };
+    if (emit) emit({ type: 'poke_decor', item: it, text });
+    return text;
+  };
+
+  function tickDangoChats(S, dt) {
+    if (!SN.DANGO_CHATS || !SN.DANGO_CHATS.length || (S.settings && S.settings.zen)) return;
+    S._pairChatCd = (S._pairChatCd == null ? 22 : S._pairChatCd) - dt;
+    if (S._pairChatCd > 0) return;
+    S._pairChatCd = 34 + rnd() * 26;
+    const outs = S.dangos.filter((d) => !d.inHouse && (d.st === 'idle' || d.st === 'wander') && !d.say && !d._reply);
+    if (outs.length < 2) return;
+    for (let i = 0; i < outs.length; i++) {
+      for (let j = i + 1; j < outs.length; j++) {
+        const a = outs[i], b = outs[j];
+        if (Math.hypot(a.x - b.x, a.y - b.y) <= 135) {
+          const pair = SN.DANGO_CHATS[Math.floor(rnd() * SN.DANGO_CHATS.length)];
+          a.say = { text: pair[0], t: 2.8 };
+          a.emo = 'happy'; a.emoT = 1.6;
+          b._reply = { text: pair[1], delay: 1.5 };
+          return;
+        }
+      }
+    }
+  }
+  SN.tickDangoChats = tickDangoChats;
+
   SN.sendAllHome = function (S, emit) {
     let n = 0;
     for (const d of S.dangos) {
@@ -1698,14 +1751,19 @@
       let w = SN.BUGS[k].w;
       if (SN.BUGS[k].rarity === 'SR' || SN.BUGS[k].rarity === 'UR') w *= rareMul;
       if (env && env.weather === 'sakura' && k === 'sakura') w *= 3;
+      if (env && env.weather === 'snow' && k === 'frost') w *= 3;
+      if (env && env.weather === 'rain' && k === 'raindrop') w *= 3;
+      if (env && env.time === 'dusk' && k === 'amber') w *= 2.5;
       if (env && env.time === 'night' && k === 'moonmoth') w *= 4;
-      if (env && env.time === 'night' && k === 'nebula') w *= 2;
+      if (env && env.time === 'night' && k === 'firefly_queen') w *= 3;
+      if (env && env.time === 'night' && (k === 'nebula' || k === 'star_dragonfly')) w *= 2;
       return w;
     });
     let r = rnd() * ws.reduce((a, b) => a + b, 0);
     for (let i = 0; i < SN.BUG_ORDER.length; i++) { r -= ws[i]; if (r <= 0) return SN.BUG_ORDER[i]; }
     return SN.BUG_ORDER[0];
   }
+  SN.pickBugKind = pickBugKind;
 
   function tickBugs(S, dt, env) {
     S.bugs = S.bugs || [];
@@ -1792,8 +1850,8 @@
     // 概率带回一件主题家具或一份暖心料理
     let bonusFurn = null, bonusDish = null;
     if (rnd() < rt.furnP) {
-      const preferSet = exp.route === 'mushroom' ? 'mushroom' : exp.route === 'aurora' ? 'winter' : exp.route === 'galaxy' ? 'starry' : null;
-      const pool = SN.FURN_ORDER.filter((k) => !SN.FURN[k].gachaOnly && (!preferSet || SN.FURN[k].set === preferSet));
+      const preferSets = exp.route === 'mushroom' ? ['mushroom'] : exp.route === 'aurora' ? ['winter'] : exp.route === 'galaxy' ? ['starry', 'zen'] : ['candy', 'cozy'];
+      const pool = SN.FURN_ORDER.filter((k) => !SN.FURN[k].gachaOnly && preferSets.includes(SN.FURN[k].set));
       if (pool.length) {
         const fk = pool[Math.floor(rnd() * pool.length)];
         S.furnBag = S.furnBag || {}; S.furnOwned = Array.isArray(S.furnOwned) ? S.furnOwned : [];

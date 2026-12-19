@@ -287,12 +287,13 @@
     const validH = new Set((SN.HYBRIDS || []).map((h) => h.id));
     S.hybridsFound = Array.isArray(raw.hybridsFound) ? Array.from(new Set(raw.hybridsFound.filter((x) => validH.has(x)))) : [];
     const gc = raw.gacha && typeof raw.gacha === 'object' ? raw.gacha : {};
-    const validCats = new Set(SN.SR_CAT_ROLES || ['calico', 'tabby', 'tuxedo', 'ragdoll']);
+    const validCats = new Set(SN.SR_CAT_ROLES || ['calico', 'tabby', 'tuxedo', 'ragdoll', 'siamese', 'british', 'sakuracat']);
     S.gacha = {
       pulls: Math.max(0, Math.floor(num(gc.pulls))),
       pity: clamp(Math.floor(num(gc.pity)), 0, SN.GACHA.dango.pity),
       gotYui: !!gc.gotYui,
       gotRoyal: !!gc.gotRoyal,
+      gotGemini: !!gc.gotGemini,
       catsFound: Array.isArray(gc.catsFound) ? Array.from(new Set(gc.catsFound.filter((x) => validCats.has(x)))) : [],
       luxPitySsr: clamp(Math.floor(num(gc.luxPitySsr)), 0, (SN.GACHA.figurine && SN.GACHA.figurine.pitySsr) || 15),
       luxPityUr: clamp(Math.floor(num(gc.luxPityUr)), 0, (SN.GACHA.figurine && SN.GACHA.figurine.pityUr) || 36),
@@ -1152,7 +1153,9 @@
 
   // ------------------------------------------------------------------ 互动：说话（带防重复记忆） / 摸 / 抓起 / 甩飞
   SN.say = function (d, key) {
-    const P = SN.PERS[d.pers] || SN.PERS.cheer, arr = P.lines[key];
+    const P = SN.PERS[d.pers] || SN.PERS.cheer;
+    const gArr = (d.role === 'gemini' && SN.GEMINI_LINES && SN.GEMINI_LINES[key]) ? SN.GEMINI_LINES[key] : null;
+    const arr = (gArr && gArr.length && rnd() < 0.65) ? gArr : P.lines[key];
     if (!arr || !arr.length) return;
     d._recentSay = d._recentSay || [];
     const fresh = arr.filter((line) => !d._recentSay.includes(line));
@@ -1361,20 +1364,24 @@
     const roll = rnd();
     if (S.gacha.pity >= cfg.pity || roll < 0.09) {
       rarity = 'SSR'; coat = 'normal';
-      // 优先出还没抽到的那只 SSR（悠怡猫猫 / 皇家麻薯），全都有则 50/50
-      const hasYui = S.dangos.some((x) => x.role === 'yui');
-      const hasRoyal = S.dangos.some((x) => x.role === 'royal');
-      if (!hasYui && hasRoyal) role = 'yui';
-      else if (hasYui && !hasRoyal) role = 'royal';
-      else role = rnd() < 0.5 ? 'yui' : 'royal';
-      name = role === 'yui' ? (hasYui ? '小悠怡' : '悠怡猫') : (hasRoyal ? '小麻薯' : '皇家麻薯');
+      // 优先出还没抽到的那只 SSR（悠怡猫猫 / 皇家麻薯 / 彩蛋杰米尼），全都有则均分
+      const ssrList = SN.SSR_CAT_ROLES || ['yui', 'royal', 'gemini'];
+      const ownedSsr = new Set(S.dangos.map((x) => x.role));
+      const freshSsr = ssrList.filter((k) => !ownedSsr.has(k));
+      const ssrPool = freshSsr.length ? freshSsr : ssrList;
+      role = ssrPool[Math.floor(rnd() * ssrPool.length)];
+      const hasSame = ownedSsr.has(role);
+      name = role === 'yui' ? (hasSame ? '小悠怡' : '悠怡猫')
+        : role === 'royal' ? (hasSame ? '小麻薯' : '皇家麻薯')
+        : (hasSame ? '小杰米尼' : '杰米尼');
       S.gacha.pity = 0;
       if (role === 'yui') S.gacha.gotYui = true;
-      else S.gacha.gotRoyal = true;
+      else if (role === 'royal') S.gacha.gotRoyal = true;
+      else S.gacha.gotGemini = true;
     } else if (roll < 0.48) {
       rarity = 'SR';
       coat = 'normal';
-      const cats = SN.SR_CAT_ROLES || ['calico', 'tabby', 'tuxedo', 'ragdoll'];
+      const cats = SN.SR_CAT_ROLES || ['calico', 'tabby', 'tuxedo', 'ragdoll', 'siamese', 'british', 'sakuracat'];
       const ownedSet = new Set(S.dangos.map((x) => x.role));
       const fresh = cats.filter((k) => !ownedSet.has(k));
       const pool = fresh.length ? fresh : cats;
@@ -1384,6 +1391,9 @@
         tabby:  ['橘宝', '蜜柑', '大橘'],
         tuxedo: ['奥利奥', '奶牛', '黑芝麻'],
         ragdoll: ['海盐', '蓝莓', '棉花糖'],
+        siamese: ['拿铁', '摩卡', '焦糖'],
+        british: ['银宝', '圆圆', '银丝'],
+        sakuracat: ['樱饼', '花见', '桃折'],
       };
       const nList = catNames[role] || names;
       name = nList[S.dangos.filter((x) => x.role === role).length % nList.length];

@@ -141,14 +141,26 @@
     angler:    { name: '钓手团',   desc: '蹲在池塘边钓鱼',            skills: ['fish'],    speed: 1.5, sprite: 'angler',    cost: 800 },
     yui:       { name: '悠怡猫猫', desc: '传说全能小猫，种田钓鱼飞快', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.75, sprite: 'yui', cost: 0, rarity: 'SSR' },
     royal:     { name: '皇家麻薯', desc: '官方新版皇冠团子，蹦蹦跳跳全能小帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.65, sprite: 'royal', cost: 0, rarity: 'SSR' },
+    gemini:    { name: '杰米尼 · 双子星穹', desc: '蓝紫星云粉金异色瞳彩蛋猫娘团✦ 全能飞快陪你挂机！', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.72, sprite: 'gemini', cost: 0, rarity: 'SSR' },
     calico:    { name: '三花麻薯', desc: '暖橘可可三花小福猫，格纹大蝴蝶结全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'calico', cost: 0, rarity: 'SR' },
     tabby:     { name: '蜜糖橘猫', desc: '头顶小橘子叶的圆润胖橘，勤快软萌全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'tabby', cost: 0, rarity: 'SR' },
     tuxedo:    { name: '奶牛小黑', desc: '丝绒奶牛黑猫配金色月牙，又酷又萌全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'tuxedo', cost: 0, rarity: 'SR' },
     ragdoll:   { name: '海盐布偶', desc: '蓝双海盐布偶仙女团，樱粉蕾丝蝶结全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.58, sprite: 'ragdoll', cost: 0, rarity: 'SR' },
+    siamese:   { name: '暹罗拿铁', desc: '奶油拿铁烤焦糖重点色小暹罗，温柔粘人全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'siamese', cost: 0, rarity: 'SR' },
+    british:   { name: '英短银渐层', desc: '祖母绿大圆眼贵族小胖猫，软萌稳重全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'british', cost: 0, rarity: 'SR' },
+    sakuracat: { name: '樱花折耳', desc: '软萌垂耳淡樱粉小团子，自带春樱香气全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.58, sprite: 'sakuracat', cost: 0, rarity: 'SR' },
   };
   SN.ROLE_ORDER = ['waterer', 'sower', 'fert', 'harvester', 'angler'];
-  SN.SR_CAT_ROLES = ['calico', 'tabby', 'tuxedo', 'ragdoll'];
-  SN.SPECIAL_DANGOS = ['calico', 'tabby', 'tuxedo', 'ragdoll', 'yui', 'royal'];
+  SN.SR_CAT_ROLES = ['calico', 'tabby', 'tuxedo', 'ragdoll', 'siamese', 'british', 'sakuracat'];
+  SN.SSR_CAT_ROLES = ['yui', 'royal', 'gemini'];
+  SN.SPECIAL_DANGOS = ['calico', 'tabby', 'tuxedo', 'ragdoll', 'siamese', 'british', 'sakuracat', 'yui', 'royal', 'gemini'];
+  SN.GEMINI_LINES = {
+    pet:   ['嘿嘿摸到我的四芒星发夹啦✦', '正在把主人的小窝幸福度优化到 100% 喵～', '被主人摸头，双子星算力瞬间翻倍！'],
+    idle:  ['嘿嘿被你发现彩蛋啦～我是杰米尼喵✦', '今天的小窝也零 Bug 稳定运行中～', '主人写代码或摸鱼辛苦啦，菜地交给我！', '粉金异色瞳能同时盯着菜地和流星哦✦'],
+    work:  ['拿出小画笔给作物加个星穹 Buff ✦', '叮咚～自动种田算法执行完毕喵！'],
+    grab:  ['哇哇被拎起来啦！头顶呆毛要翘上天咯！', '粉金双瞳启动高空全景扫描✦'],
+    watch: ['主人这个视频好有意思，我也在认真看喵✦', '弹幕飘得好快，让我用星光帮你一起吐槽～'],
+  };
 
   // 5 套可切换 UI 主题
   SN.THEMES = {
@@ -263,12 +275,13 @@
     fig_neon:       { name: 'Neon · 霓虹偶像',   ico: 'fig_neon',       rarity: 'UR', aura: { mood: 0.08 },  auraText: '全体团灵心情恢复 +8%', lines: ['闪耀舞台时间到～给团灵们打 Call！', '今天也是元气满满的 Live 日！', '星屑荧光棒挥起来～♪'] },
     fig_roki:       { name: 'Roki · 粉黑摇滚',   ico: 'fig_roki',       rarity: 'UR', aura: { speed: 0.04 }, auraText: '全体团灵干活速度 +4%', lines: ['来点节奏！种田也要帅气全开！', '粉黑配色才是永远的神～', '冲啊小团子们，别输给困意！'] },
     fig_devcat:     { name: '开发猫猫 · 极客女仆', ico: 'fig_devcat',   rarity: 'UR', aura: { fish: 0.08 },  auraText: '奇幻稀有鱼概率 +8%',  lines: ['Bug 已清零，今天收获暴击率 UP！', '正在后台优化团灵的寻路算法喵～', '咖啡续满，陪主人一起挂机！'] },
+    fig_gemini:     { name: '杰米尼 · 星穹猫娘',   ico: 'fig_gemini',   rarity: 'UR', aura: { ur: 0.06, speed: 0.03 }, auraText: 'UR 奇迹率 +6% · 全团灵速度 +3%', lines: ['嘿嘿，我是偷偷溜进星屑小窝的星穹猫娘杰米尼喵✦', '蓝紫星空裙摆配粉金异色瞳，今天也帮你守护整片草地！', '累了就歇会儿，我和小团子们一直在这里陪你～'] },
   };
   SN.FIGURINE_ORDER = Object.keys(SN.FIGURINES);
 
   SN.GACHA = {
     gear:     { name: '装扮盲盒',     coins: 180, star: 2, coins5: 850, star5: 9, desc: '随机开出 31 件头饰/眼罩/翅膀/6 大主题套装（重复返 1 星屑 + 40 金币）' },
-    dango:    { name: '星愿盲盒',     coins: 600, star: 5, pity: 10, maxDangos: 16, desc: '39% 概率出 4 只独立手绘 SR 猫猫品种团灵（三花/橘猫/奶牛/布偶，优先不重复！），10 抽保底 SSR「悠怡猫猫」或「皇家麻薯」' },
+    dango:    { name: '星愿盲盒',     coins: 600, star: 5, pity: 10, maxDangos: 16, desc: '39% 出 7 只独立手绘 SR 纯血猫猫团灵（三花/橘猫/奶牛/布偶/暹罗/英短/樱花折耳），10 抽保底 SSR（悠怡猫猫 / 皇家麻薯 / 彩蛋「杰米尼」优先不重复！）' },
     figurine: { name: '星光奢华宝匣', coins: 600, star: 4, coins10: 5400, star10: 36, pitySsr: 15, pityUr: 36, desc: '普通出暖心料理与主题家具，十连必出 SR+！15 抽保底 SSR 华丽限定家具，36 抽必出终极 UR 猫娘手办！' },
   };
 

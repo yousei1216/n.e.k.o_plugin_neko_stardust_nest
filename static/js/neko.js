@@ -32,6 +32,13 @@
     cozy_room: ['小屋布置得好温馨呀，团灵们肯定超喜欢待在里面～', '哇，这间小窝越来越像星光豪宅了喵！'],
     cozy_bed: ['屋里摆上软绵绵的大床啦！团灵们钻进被窝肯定超幸福喵～', '哇那张床看起来好舒服，我都想上去打个盹了！'],
     first_tv: ['开小电视啦～团灵们都凑过来排排坐一起看了喵！', '在看什么有趣视频呢，我也想凑过去看看～'],
+    wish: ['哇！流星划过小窝，主人许了什么愿望呀喵？', '流星许愿成功啦！星屑闪闪发光呢～'],
+    tv_reward: ['和团灵们一起看了好一会儿视频，爆米花星屑到手啦喵！'],
+    bug_rare: ['哇！草地上抓到了一只闪闪发光的稀有灵蝶喵～', '好梦幻的蝴蝶翅膀，收进图鉴啦！'],
+    exp_relic: ['热气球探险带回了秘境珍宝喵！团灵们好能干～', '星海探险满载而归！快看看带回什么宝藏啦！'],
+    new_house: ['哇，新盖了一座更宽敞的新小屋喵！快进去摆满主题家具吧～'],
+    wonder: ['哇啊啊！！草地上竟然竖起了超级梦幻的大奇观地标喵！好壮观！'],
+    daily_gift: ['欢迎今天也来小窝看看喵～小礼物已经帮你收好啦！'],
     ambient: [
       '偷偷看了一眼桌面小窝，团灵们都在乖乖忙活呢喵～',
       '主人在忙的时候，团灵们也在努力帮你攒金币哦～',
@@ -87,7 +94,20 @@
         else if (e.fish === 'star' || e.fish === 'sakura' || e.variant !== 'normal') speak(S, 'rare_fish');
         break;
       case 'gacha_figurine':
-        if (e.isNew && e.fig) event(S, 'ur_fig_' + e.id, `主人在手办盲盒里抽到了全新 UR 猫娘手办「${e.fig.name}」（自带光环：${e.fig.auraText}），可以摆在草地上守护小窝！`);
+        if (e.isNew && e.fig) event(S, 'ur_fig_' + e.id, `主人在星光奢华宝匣里抽到了终极稀有 UR 猫娘手办「${e.fig.name}」（自带光环：${e.fig.auraText}），可以摆在草地上守护小窝！`);
+        break;
+      case 'gacha_luxury':
+        if (e.kind === 'furn' && e.rarity === 'SSR' && e.furn) event(S, 'ssr_furn_' + e.id, `主人在星光奢华宝匣里抽到了 SSR 华丽限定家具「${e.furn.name}」，摆进小屋里一定超梦幻！`);
+        break;
+      case 'catch_bug':
+        if (e.def && e.def.rarity === 'UR') event(S, 'ur_bug_' + e.k, `大奇迹！草地上飞来了传说 UR 灵蝶「${e.def.name}」并被主人稳稳抓进了图鉴！`);
+        else if (e.def && e.def.rarity === 'SR') speak(S, 'bug_rare');
+        break;
+      case 'exp_claim':
+        if (e.newRelic && e.newRelic.relic) {
+          if (e.newRelic.relic.rarity === 'UR') event(S, 'ur_relic_' + e.newRelic.id, `猫耳热气球从星屑银河带回了终极秘境珍宝「${e.newRelic.relic.name}」！`);
+          else speak(S, 'exp_relic');
+        }
         break;
       case 'hire':
         if (once(S, 'role_' + e.role)) speak(S, 'first_role');
@@ -114,13 +134,38 @@
       case 'tv_open':
         if (once(S, 'first_tv')) speak(S, 'first_tv');
         break;
+      case 'tv_watch': {
+        // 小电视真看片联动：每 20 分钟最多把当前正在看的视频标题 + 实时飘过的几条弹幕递给猫娘吐槽一句！
+        const now = Date.now();
+        if (N._lastTvWatch && now - N._lastTvWatch < 20 * 60 * 1000) break;
+        N._lastTvWatch = now;
+        const mm = Math.floor((e.time || 0) / 60), ss = String((e.time || 0) % 60).padStart(2, '0');
+        let msg = `主人正在桌面猫耳小电视里和团灵一起看 B 站视频《${e.title}》`;
+        if (e.up) msg += `（UP主：${e.up}）`;
+        if (e.time > 0) msg += `，已经看到 ${mm}:${ss}`;
+        if (e.dmLines && e.dmLines.length) msg += `，屏幕上刚飘过弹幕：「${e.dmLines.slice(0, 3).join('」「')}」`;
+        msg += '。顺着这个视频或弹幕轻松陪主人吐槽或附和一句吧！';
+        event(S, 'tv_watch_' + (e.bvid || 'vid'), msg);
+        break;
+      }
+      case 'wish':
+        speak(S, 'wish');
+        break;
+      case 'tv_reward':
+        speak(S, 'tv_reward');
+        break;
       case 'built':
-        if (e.t === 'decor' && e.k === 'pond' && once(S, 'first_pond')) speak(S, 'first_pond');
+        if (e.t === 'decor' && SN.CATALOG.decor[e.k] && SN.CATALOG.decor[e.k].theme === 'wonder') event(S, 'wonder_' + e.k, `主人在草地上豪气建成了梦幻奇观「${SN.CATALOG.decor[e.k].name}」，整个小窝都闪闪发光啦！`);
+        else if (e.t === 'house' && once(S, 'house_' + e.k)) speak(S, 'new_house');
+        else if (e.t === 'decor' && e.k === 'pond' && once(S, 'first_pond')) speak(S, 'first_pond');
         else if (e.t === 'plot') {
           const n = SN.plots(S).length;
           if (n >= 20 && once(S, 'plots20')) speak(S, 'plots20');
           else if (n >= 10 && once(S, 'plots10')) speak(S, 'plots10');
         }
+        break;
+      case 'daily_login':
+        if (e.day === 7) speak(S, 'daily_gift');
         break;
       case 'throw': {
         const now = Date.now();

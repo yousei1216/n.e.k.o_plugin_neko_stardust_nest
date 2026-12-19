@@ -721,30 +721,51 @@ class DesktopWidget:
     def apply_rects(self, msg: dict, initial: bool = False) -> bool:
         """页面报上来的「当前画面轮廓」→ 窗口区域。
 
-        msg = {mw, mh, rects:[[x0,y0,x1,y1]...]}，坐标是页面低分辨率遮罩的像素；
-        这里按客户区物理像素等比放大（起点向下取整、终点向上取整，保证不漏缝），
+        支持紧凑扁平数组 `r: [x0,y0,x1,y1,...]` 和旧版 `rects: [[x0,y0,x1,y1]...]`。
+        坐标是页面低分辨率遮罩的像素；按客户区物理像素等比放大（起点向下取整、终点向上取整），
         并整体下移 titlebar_px（把 Edge 自绘标题栏那一条排除在外）。
         """
         if not (IS_WIN and self.hwnd and self.win_rect):
             return False
         mw, mh = int(msg.get("mw") or 1), int(msg.get("mh") or 1)
-        rects_in = msg.get("rects") or []
-        if not isinstance(rects_in, list) or len(rects_in) > 20000 or mw < 1 or mh < 1:
+        flat_in = msg.get("r")
+        rects_in = msg.get("rects")
+        if mw < 1 or mh < 1:
             return False
         _set_thread_dpi()
         _, _, W, H = self.win_rect
         cx, cy, CW, CH = self.client
         if CW <= 0 or CH <= 0:
             return False
-        out = []
-        for r in rects_in:
-            x0, y0, x1, y1 = (int(v) for v in r)
-            X0 = (x0 * CW) // mw + cx
-            X1 = -((-x1 * CW) // mw) + cx
-            Y0 = (y0 * CH) // mh + cy
-            Y1 = -((-y1 * CH) // mh) + cy
-            if X1 > X0 and Y1 > Y0:
-                out.append((max(cx, X0), max(cy, Y0), min(cx + CW, X1), min(cy + CH, Y1)))
+        cx_end, cy_end = cx + CW, cy + CH
+        out: list[tuple[int, int, int, int]] = []
+        if isinstance(flat_in, list):
+            n_flat = len(flat_in)
+            if n_flat > 80000:
+                return False
+            for i in range(0, n_flat - 3, 4):
+                x0, y0, x1, y1 = int(flat_in[i]), int(flat_in[i + 1]), int(flat_in[i + 2]), int(flat_in[i + 3])
+                X0 = (x0 * CW) // mw + cx
+                X1 = -((-x1 * CW) // mw) + cx
+                Y0 = (y0 * CH) // mh + cy
+                Y1 = -((-y1 * CH) // mh) + cy
+                if X1 > X0 and Y1 > Y0:
+                    out.append((cx if X0 < cx else X0, cy if Y0 < cy else Y0,
+                                cx_end if X1 > cx_end else X1, cy_end if Y1 > cy_end else Y1))
+        elif isinstance(rects_in, list):
+            if len(rects_in) > 20000:
+                return False
+            for r in rects_in:
+                x0, y0, x1, y1 = int(r[0]), int(r[1]), int(r[2]), int(r[3])
+                X0 = (x0 * CW) // mw + cx
+                X1 = -((-x1 * CW) // mw) + cx
+                Y0 = (y0 * CH) // mh + cy
+                Y1 = -((-y1 * CH) // mh) + cy
+                if X1 > X0 and Y1 > Y0:
+                    out.append((cx if X0 < cx else X0, cy if Y0 < cy else Y0,
+                                cx_end if X1 > cx_end else X1, cy_end if Y1 > cy_end else Y1))
+        else:
+            return False
         if not out:
             out = [(cx, cy, cx + 1, cy + 1)]
         with self._shape_lock:

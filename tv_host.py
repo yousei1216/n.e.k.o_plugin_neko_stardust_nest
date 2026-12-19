@@ -298,6 +298,35 @@ _TV_ENHANCE_JS = r"""(function(){
     if (vid) bindVideoEvents();
   }
 
+  window.__snTvTelemetry = function() {
+    var vid = isVideoUrl();
+    var v = document.querySelector('#bilibili-player video, .bpx-player-video-wrap video');
+    var mBv = (location.pathname || '').match(/\/(BV[0-9A-Za-z]{10}|av\d+|ep\d+|ss\d+)/i);
+    var tEl = document.querySelector('h1.video-title, .video-title, .mediainfo_mediaTitle__Zyiqh');
+    var title = (tEl && tEl.textContent ? tEl.textContent : (document.title || '')).replace(/\s*[-_]\s*哔哩哔哩.*$/, '').trim().slice(0, 48);
+    var upEl = document.querySelector('.up-name, .staff-name, .up-info-container .name');
+    var up = upEl && upEl.textContent ? upEl.textContent.trim().slice(0, 20) : '';
+    var dms = [];
+    var dmNodes = document.querySelectorAll('.bpx-player-row-dm-wrap .bili-dm, .b-danmaku');
+    for (var i = 0; i < dmNodes.length && dms.length < 5; i++) {
+      var txt = (dmNodes[i].textContent || '').trim();
+      if (txt.length >= 2 && txt.length <= 22 && dms.indexOf(txt) < 0) dms.push(txt);
+    }
+    return {
+      isVideo: vid,
+      bvid: mBv ? mBv[1] : '',
+      title: title,
+      up: up,
+      playing: !!(v && !v.paused && !v.ended && v.readyState >= 2),
+      paused: !!(v && v.paused),
+      ended: !!(v && v.ended),
+      time: v && isFinite(v.currentTime) ? Math.floor(v.currentTime) : 0,
+      duration: v && isFinite(v.duration) ? Math.floor(v.duration) : 0,
+      dmCount: dmNodes.length,
+      dmLines: dms
+    };
+  };
+
   window.__snTvRefresh = refresh;
   window.__snSetPlayerMode = function(on) { window.__snPlayerMode = !!on; refresh(); };
   window.addEventListener('resize', refresh);
@@ -472,6 +501,94 @@ class _CdpSession:
             if self._ensure_locked():
                 return self._send_raw_locked(method, params or {})
             return False
+
+    def _recv_exact_locked(self, n: int) -> Optional[bytes]:
+        buf = bytearray()
+        while len(buf) < n:
+            chunk = self.sock.recv(n - len(buf))
+            if not chunk:
+                return None
+            buf.extend(chunk)
+        return bytes(buf)
+
+    def _read_ws_frame_locked(self) -> Optional[dict]:
+        hdr = self._recv_exact_locked(2)
+        if not hdr:
+            return None
+        op = hdr[0] & 0x0F
+        ln = hdr[1] & 0x7F
+        if ln == 126:
+            ext = self._recv_exact_locked(2)
+            if not ext:
+                return None
+            ln = struct.unpack("!H", ext)[0]
+        elif ln == 127:
+            ext = self._recv_exact_locked(8)
+            if not ext:
+                return None
+            ln = struct.unpack("!Q", ext)[0]
+        payload = self._recv_exact_locked(ln) if ln else b""
+        if payload is None:
+            return None
+        if op == 1:
+            try:
+                return json.loads(payload.decode("utf-8", errors="ignore"))
+            except Exception:
+                return None
+        return None
+
+    def eval_json(self, expression: str, timeout: float = 0.5) -> Any:
+        """同步执行一段 JS 并取回 JSON 返回值（用于实时读取 B 站播放状态、标题与飘过弹幕）。"""
+        with self._lock:
+            if not self._ensure_locked() or not self.sock:
+                return None
+            # 先清掉未读事件帧，防止旧消息干扰
+            self.sock.settimeout(0.02)
+            try:
+                while self.sock.recv(4096):
+                    pass
+            except Exception:
+                pass
+            self._id += 1
+            req_id = self._id
+            payload = json.dumps({
+                "id": req_id,
+                "method": "Runtime.evaluate",
+                "params": {"expression": expression, "returnByValue": True},
+            }, ensure_ascii=False).encode("utf-8")
+            mask = os.urandom(4)
+            masked = bytes(b ^ mask[i & 3] for i, b in enumerate(payload))
+            n = len(payload)
+            if n < 126:
+                hdr = bytes([0x81, 0x80 | n]) + mask
+            elif n < 65536:
+                hdr = struct.pack("!BBH", 0x81, 0x80 | 126, n) + mask
+            else:
+                hdr = struct.pack("!BBQ", 0x81, 0x80 | 127, n) + mask
+            try:
+                self.sock.settimeout(timeout)
+                self.sock.sendall(hdr + masked)
+                deadline = time.monotonic() + timeout
+                while time.monotonic() < deadline:
+                    msg = self._read_ws_frame_locked()
+                    if isinstance(msg, dict) and msg.get("id") == req_id:
+                        res = (msg.get("result") or {}).get("result") or {}
+                        return res.get("value")
+                return None
+            except Exception:
+                try:
+                    self.sock.close()
+                except Exception:
+                    pass
+                self.sock = None
+                self.ws_url = None
+                return None
+            finally:
+                if self.sock:
+                    try:
+                        self.sock.settimeout(0.25)
+                    except Exception:
+                        pass
 
     def keepalive(self):
         """检查目标页是否换了进程（如跨子域跳转），并兜底回收任何意外弹出的新标签页。"""
@@ -825,6 +942,16 @@ class MiniTV:
         if self._cdp and self.state in ("running", "hidden"):
             ok = self._cdp.send("Runtime.evaluate", {"expression": f"window.__snSetPlayerMode && window.__snSetPlayerMode({'true' if self.player_mode else 'false'});"})
         return {"ok": ok, "player_mode": self.player_mode}
+
+    def telemetry(self) -> dict[str, Any]:
+        """读取小电视里当前正在播放的 B 站视频状态、进度、标题与屏幕上飘过的弹幕。"""
+        base: dict[str, Any] = {"open": self.state in ("running", "hidden"), "visible": self.visible}
+        if not self._cdp or self.state != "running" or not self.visible:
+            return base
+        val = self._cdp.eval_json("window.__snTvTelemetry ? window.__snTvTelemetry() : null", timeout=0.45)
+        if isinstance(val, dict):
+            base.update(val)
+        return base
 
     def configure(self, cfg: dict) -> dict[str, Any]:
         with self._lock:

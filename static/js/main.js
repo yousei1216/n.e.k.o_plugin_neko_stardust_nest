@@ -25,11 +25,17 @@
       UI.toast(r === 'SSR' ? `✦ 传说降临！抽到了 SSR「${d.name}」！` : r === 'SR' ? `✦ 抽到了 SR ${SN.COATS[d.coat].name}${SN.ROLES[d.role].name}「${d.name}」！` : `抽到了 ${SN.ROLES[d.role].name}「${d.name}」`, r === 'R' ? '' : 'rare');
     } else if (e.type === 'gacha_gear') {
       UI.toast(e.isNew ? `✦ 解锁装扮「${e.item.name}」！` : `重复「${e.item.name}」，返还 +${e.refundStar} 星屑`, e.item.rarity === 'SR' && e.isNew ? 'rare' : '');
+    } else if (e.type === 'gacha_luxury' && e.kind === 'furn' && e.rarity === 'SSR') {
+      UI.toast(`✦ 奢华闪光！抽到 SSR 华丽限定家具「${e.furn.name}」！`, 'rare');
+    } else if (e.type === 'gacha_figurine' && e.fig) {
+      UI.toast(e.isNew ? `✨ 终极奇迹！解锁 UR 猫娘手办「${e.fig.name}」！` : `✨ 抽到 UR「${e.fig.name}」，转化 +${e.refundStar} 星屑`, 'rare');
+    } else if (e.type === 'tv_reward') {
+      UI.toast(`🍿 和团灵一起看片奖励：+${e.stardust} 星屑、+${e.coins} 金币！`, 'rare');
     } else if (e.type === 'broke') {
       const d = nearest(e.plot);
       if (d) { d.emo = 'sad'; d.emoT = 3; }
     }
-    if (e.type === 'harvest' || e.type === 'catch') {
+    if (e.type === 'harvest' || e.type === 'catch' || e.type === 'catch_bug' || e.type === 'exp_claim') {
       UI.dirty = UI.dirty || S.settings.tab === 'codex';
     }
     if (SN.Neko) SN.Neko.onEvent(e, S);          // 猫娘联动钩子
@@ -87,6 +93,17 @@
     requestAnimationFrame(frame);
     setInterval(() => { if (dirty || performance.now() - lastSave > 20000) SN.saveNow(); }, 4000);
     setInterval(() => { if (Date.now() - (UI.hold || 0) > 700 && !UI.holding) UI.dirty = true; }, 2500);
+    // B 站小电视实时状态/弹幕遥测（仅在小电视开启且连上宿主时每 2.5 秒轮询一次）
+    setInterval(async () => {
+      if (!B.ok || !S || !S.tv || !S.tv.open) return;
+      try {
+        const info = await B.cmd('tv_state');
+        if (info) {
+          SN.onTvTelemetry(S, info, emit);
+          if (UI.syncTvBar) UI.syncTvBar();
+        }
+      } catch (e) { /* ignore */ }
+    }, 2500);
     // 挂机期间每隔 30 分钟轻声试探一次官方猫娘 API（严格受宿主安静/普通/话痨限频与夜间免打扰控制）
     setInterval(() => { if (SN.Neko && SN.Neko.ambientTick) SN.Neko.ambientTick(S); }, 30 * 60 * 1000);
     document.getElementById('panel').addEventListener('pointerdown', () => { UI.hold = Date.now(); });
@@ -125,7 +142,13 @@
     R.update(dt);
     R.draw(S, UI);
     UI.frame(now / 1000);
-    if (SN.Shape) SN.Shape.fast = S.dangos.some((d) => d.st === 'held' || d.st === 'fly');
+    if (SN.Shape) {
+      SN.Shape.fast = !!UI.drag || S.dangos.some((d) => d.st === 'held' || d.st === 'fly');
+      if (SN.Shape.onFrame) {
+        const skyH = Math.ceil((R.oy || 0) + (SN.GROUND_TOP + 28) * (R.zoom || 1));
+        SN.Shape.onFrame(skyH);
+      }
+    }
     requestAnimationFrame(frame);
   }
 

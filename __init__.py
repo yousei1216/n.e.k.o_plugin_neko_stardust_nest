@@ -183,6 +183,8 @@ class StardustNestPlugin(NekoPluginBase):
             return {"ok": True}
         if cmd == "tv_status":
             return self._tv.status() if self._tv else {"open": False, "state": "idle"}
+        if cmd == "tv_state":
+            return self._tv.telemetry() if self._tv else {"open": False, "visible": False}
         return {"ok": False, "error": "unknown cmd"}
 
     # ---- 猫娘说话 ---------------------------------------------
@@ -324,7 +326,7 @@ class StardustNestPlugin(NekoPluginBase):
         if self._bridge.httpd is None:
             self._bridge.start()
         return (f"{_plugin_origin()}/plugin/{PLUGIN_ID}/ui/widget.html"
-                f"?b={self._bridge.port}&k={self._bridge.token}&v=090")
+                f"?b={self._bridge.port}&k={self._bridge.token}&v=110")
 
     def _auto_open_thread(self):
         # 独立守护线程：不依赖事件循环（生命周期钩子返回后循环可能就没了）

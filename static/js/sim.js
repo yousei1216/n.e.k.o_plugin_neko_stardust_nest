@@ -51,18 +51,30 @@
       dangos: [SN.makeDango({ id: 1, role: 'all', name: '团团', x: 230, y: SN.DEFAULT_H - 40 })],
       wardrobe: ['neck_scarf'],
       figurines: [],
-      gacha: { pulls: 0, pity: 0, gotYui: false },
+      furnBag: {},
+      furnOwned: ['rug', 'catbed'],
+      relics: [],
+      expedition: null,
+      upgrades: { soil: 0, fish: 0, balloon: 0, training: 0 },
+      tickets: 0,
+      daily: { loginDays: 0, lastLogin: '', taskDate: '', tasks: [] },
+      achClaimed: [],
+      gacha: { pulls: 0, pity: 0, gotYui: false, luxPitySsr: 0, luxPityUr: 0 },
       room: SN.defaultRoom(),
+      rooms: { 1: SN.defaultRoom() },
       pantry: { carrot: 2, tomato: 1, strawberry: 0, carp: 0, star: 0, koi: 0 },
       dishes: { carrot_cake: 1 },
       settings: {
         autoSow: 'carrot', autoFert: true, snap: true, brush: 'carrot', tab: 'farm', open: true, theme: 'sky',
+        zen: false,
+        env: { time: 'auto', weather: 'auto' },
         win: { h: SN.DEFAULT_H, wp: 100, al: 'left', op: 100, ui: 100, zoom: 100 },
         tv: { size: 'm', al: 'center', lift: 212 },
-        neko: { mode: 'quiet', night: true },                      // 猫娘联动：安静档 + 0~7 点免打扰     // 小窗外观：高度 / 宽度% / 靠哪边 / 不透明度%
+        neko: { mode: 'quiet', night: true },                      // 猫娘联动：安静档 + 0~7 点免打扰
       },
-      stats: { harv: {}, fish: {}, earned: 0, tasks: 0, rare: 0 },
+      stats: { harv: {}, fish: {}, urCrops: {}, bugs: {}, earned: 0, tasks: 0, rare: 0, watchSec: 0, wishes: 0, exps: 0 },
       view: { w: 2048, h: SN.DEFAULT_H },
+      bugs: [],
     };
   };
 
@@ -102,8 +114,29 @@
       nextId: S.nextId, settings: S.settings, stats: S.stats,
       wardrobe: Array.isArray(S.wardrobe) ? S.wardrobe.slice() : [],
       figurines: Array.isArray(S.figurines) ? S.figurines.slice() : [],
-      gacha: S.gacha ? Object.assign({}, S.gacha) : { pulls: 0, pity: 0, gotYui: false },
+      furnBag: Object.assign({}, S.furnBag || {}),
+      furnOwned: Array.isArray(S.furnOwned) ? S.furnOwned.slice() : [],
+      relics: Array.isArray(S.relics) ? S.relics.slice() : [],
+      expedition: S.expedition ? Object.assign({}, S.expedition) : null,
+      upgrades: Object.assign({ soil: 0, fish: 0, balloon: 0, training: 0 }, S.upgrades || {}),
+      tickets: Math.max(0, Math.floor(S.tickets || 0)),
+      daily: S.daily ? {
+        loginDays: S.daily.loginDays || 0, lastLogin: S.daily.lastLogin || '',
+        taskDate: S.daily.taskDate || '', tasks: Array.isArray(S.daily.tasks) ? S.daily.tasks.map((t) => Object.assign({}, t)) : [],
+      } : { loginDays: 0, lastLogin: '', taskDate: '', tasks: [] },
+      achClaimed: Array.isArray(S.achClaimed) ? S.achClaimed.slice() : [],
+      gacha: S.gacha ? Object.assign({}, S.gacha) : { pulls: 0, pity: 0, gotYui: false, luxPitySsr: 0, luxPityUr: 0 },
       room: S.room ? { nextId: S.room.nextId, items: S.room.items.map((f) => ({ id: f.id, k: f.k, x: Math.round(f.x), y: Math.round(f.y) })) } : SN.defaultRoom(),
+      rooms: (() => {
+        const out = {};
+        if (S.rooms && typeof S.rooms === 'object') {
+          for (const [hid, rm] of Object.entries(S.rooms)) {
+            if (!rm || !Array.isArray(rm.items)) continue;
+            out[hid] = { nextId: rm.nextId || 10, items: rm.items.map((f) => ({ id: f.id, k: f.k, x: Math.round(f.x), y: Math.round(f.y) })) };
+          }
+        }
+        return out;
+      })(),
       pantry: Object.assign({}, S.pantry || {}),
       dishes: Object.assign({}, S.dishes || {}),
       items: S.items.map((i) => {
@@ -160,22 +193,90 @@
       for (const id of raw.figurines) if (typeof id === 'string' && SN.FIGURINES[id]) fs.add(id);
       S.figurines = Array.from(fs);
     } else S.figurines = [];
+    S.furnBag = {};
+    if (raw.furnBag && typeof raw.furnBag === 'object') {
+      for (const k of SN.FURN_ORDER) {
+        const n = clamp(Math.floor(num(raw.furnBag[k])), 0, 99);
+        if (n > 0) S.furnBag[k] = n;
+      }
+    }
+    const ownedFSet = new Set();
+    if (Array.isArray(raw.furnOwned)) {
+      for (const k of raw.furnOwned) if (typeof k === 'string' && SN.FURN[k]) ownedFSet.add(k);
+    }
+    S.relics = [];
+    if (Array.isArray(raw.relics)) {
+      const rls = new Set();
+      for (const id of raw.relics) if (typeof id === 'string' && SN.RELICS && SN.RELICS[id]) rls.add(id);
+      S.relics = Array.from(rls);
+    }
+    if (raw.expedition && typeof raw.expedition === 'object' && SN.EXPEDITIONS && SN.EXPEDITIONS[raw.expedition.route]) {
+      const ex = raw.expedition;
+      S.expedition = {
+        route: ex.route,
+        startAt: num(ex.startAt, Date.now()),
+        endAt: num(ex.endAt, Date.now()),
+        names: Array.isArray(ex.names) ? ex.names.slice(0, 3).map((x) => String(x).slice(0, 8)) : ['团团'],
+      };
+    } else S.expedition = null;
+    S.upgrades = { soil: 0, fish: 0, balloon: 0, training: 0 };
+    if (raw.upgrades && typeof raw.upgrades === 'object') {
+      for (const k of (SN.UPGRADE_ORDER || [])) {
+        const mx = (SN.UPGRADES[k] && SN.UPGRADES[k].max) || 10;
+        S.upgrades[k] = clamp(Math.floor(num(raw.upgrades[k])), 0, mx);
+      }
+    }
+    S.tickets = clamp(Math.floor(num(raw.tickets)), 0, 999);
+    const dl = raw.daily && typeof raw.daily === 'object' ? raw.daily : {};
+    S.daily = {
+      loginDays: Math.max(0, Math.floor(num(dl.loginDays))),
+      lastLogin: typeof dl.lastLogin === 'string' ? dl.lastLogin.slice(0, 16) : '',
+      taskDate: typeof dl.taskDate === 'string' ? dl.taskDate.slice(0, 16) : '',
+      tasks: Array.isArray(dl.tasks) ? dl.tasks.slice(0, 5).filter((t) => t && SN.DAILY_TASKS && SN.DAILY_TASKS[t.k]).map((t) => ({
+        k: t.k, prog: Math.max(0, Math.floor(num(t.prog))), claimed: !!t.claimed,
+      })) : [],
+    };
+    S.achClaimed = [];
+    if (Array.isArray(raw.achClaimed)) {
+      const validA = new Set((SN.ACHIEVEMENTS || []).map((a) => a.id));
+      S.achClaimed = Array.from(new Set(raw.achClaimed.filter((x) => typeof x === 'string' && validA.has(x))));
+    }
     const gc = raw.gacha && typeof raw.gacha === 'object' ? raw.gacha : {};
-    S.gacha = { pulls: Math.max(0, Math.floor(num(gc.pulls))), pity: clamp(Math.floor(num(gc.pity)), 0, SN.GACHA.dango.pity), gotYui: !!gc.gotYui };
-    // 小屋室内家具 / 食材篮 / 料理
-    if (raw.room && typeof raw.room === 'object' && Array.isArray(raw.room.items)) {
+    S.gacha = {
+      pulls: Math.max(0, Math.floor(num(gc.pulls))),
+      pity: clamp(Math.floor(num(gc.pity)), 0, SN.GACHA.dango.pity),
+      gotYui: !!gc.gotYui,
+      gotRoyal: !!gc.gotRoyal,
+      luxPitySsr: clamp(Math.floor(num(gc.luxPitySsr)), 0, (SN.GACHA.figurine && SN.GACHA.figurine.pitySsr) || 15),
+      luxPityUr: clamp(Math.floor(num(gc.luxPityUr)), 0, (SN.GACHA.figurine && SN.GACHA.figurine.pityUr) || 36),
+    };
+    const parseRoomObj = (robj, spec) => {
       const rSeen = new Set(), rItems = [];
-      let rNext = Math.max(10, Math.floor(num(raw.room.nextId, 10)));
-      for (const f of raw.room.items.slice(0, 40)) {
+      let rNext = Math.max(10, Math.floor(num(robj && robj.nextId, 10)));
+      for (const f of ((robj && Array.isArray(robj.items)) ? robj.items : []).slice(0, 40)) {
         if (!f || !SN.FURN[f.k]) continue;
         let fid = Math.floor(num(f.id, 0)); if (fid <= 0 || rSeen.has(fid)) fid = rNext++;
         rSeen.add(fid);
+        ownedFSet.add(f.k);
         const it = { id: fid, k: f.k, x: num(f.x, 160), y: num(f.y, 160) };
-        SN.clampRoomItem(it);
+        SN.clampRoomItem(it, spec);
         rItems.push(it);
       }
-      S.room = { nextId: rNext, items: rItems };
+      return { nextId: rNext, items: rItems };
+    };
+    // 小屋室内家具（兼容旧版单间 S.room → 迁移到多小屋 S.rooms[houseId]）
+    if (raw.room && typeof raw.room === 'object' && Array.isArray(raw.room.items)) {
+      S.room = parseRoomObj(raw.room, SN.HOUSE_SPECS.blue);
     } else S.room = SN.defaultRoom();
+    S.rooms = {};
+    if (raw.rooms && typeof raw.rooms === 'object') {
+      for (const [hid, robj] of Object.entries(raw.rooms)) {
+        if (!robj || typeof robj !== 'object') continue;
+        S.rooms[hid] = parseRoomObj(robj, SN.HOUSE_SPECS.night); // 下面读完 S.items 后按对应房屋规格精确夹取
+      }
+    }
+    for (const k of Object.keys(S.furnBag)) ownedFSet.add(k);
+    S.furnOwned = Array.from(ownedFSet);
     if (raw.pantry && typeof raw.pantry === 'object') {
       S.pantry = {};
       for (const k of Object.keys(SN.ING_NAME)) S.pantry[k] = clamp(Math.floor(num(raw.pantry[k])), 0, 99);
@@ -190,6 +291,12 @@
     S.settings.autoFert = st.autoFert !== false; S.settings.snap = st.snap !== false; S.settings.open = st.open !== false;
     S.settings.tab = ['farm', 'dango', 'build', 'codex', 'settings'].includes(st.tab) ? st.tab : 'farm';
     S.settings.theme = SN.THEMES[st.theme] ? st.theme : 'sky';
+    S.settings.zen = !!st.zen;
+    const evc = st.env && typeof st.env === 'object' ? st.env : {};
+    S.settings.env = {
+      time: SN.ENV_TIMES && SN.ENV_TIMES[evc.time] ? evc.time : 'auto',
+      weather: SN.ENV_WEATHERS && SN.ENV_WEATHERS[evc.weather] ? evc.weather : 'auto',
+    };
     S.settings.win = SN.sanitizeWin(st.win);
     const tvc = st.tv && typeof st.tv === 'object' ? st.tv : {};
     S.settings.tv = {
@@ -200,7 +307,18 @@
     const nk = st.neko && typeof st.neko === 'object' ? st.neko : {};
     S.settings.neko = { mode: ['off', 'quiet', 'normal', 'chatty'].includes(nk.mode) ? nk.mode : 'quiet', night: nk.night !== false };
     const sx = raw.stats && typeof raw.stats === 'object' ? raw.stats : {};
-    S.stats = { harv: {}, fish: {}, urCrops: {}, earned: Math.max(0, num(sx.earned)), tasks: Math.max(0, num(sx.tasks)), rare: Math.max(0, num(sx.rare)) };
+    S.stats = {
+      harv: {}, fish: {}, urCrops: {}, bugs: {},
+      earned: Math.max(0, num(sx.earned)), tasks: Math.max(0, num(sx.tasks)), rare: Math.max(0, num(sx.rare)),
+      watchSec: Math.max(0, Math.floor(num(sx.watchSec))), wishes: Math.max(0, Math.floor(num(sx.wishes))),
+      exps: Math.max(0, Math.floor(num(sx.exps))),
+    };
+    if (SN.BUG_ORDER) {
+      for (const b of SN.BUG_ORDER) {
+        const n = Math.floor(num(sx.bugs && sx.bugs[b]));
+        if (n > 0) S.stats.bugs[b] = n;
+      }
+    }
     for (const u of SN.UR_CROP_ORDER) {
       const n = Math.floor(num(sx.urCrops && sx.urCrops[u]));
       if (n > 0) S.stats.urCrops[u] = n;
@@ -258,6 +376,19 @@
     }
     if (!S.dangos.length) S.dangos.push(SN.makeDango({ id: S.nextId++, role: 'all', name: '团团', x: 230, y: view.h - 40 }));
     if (!S.items.length) SN.resetLayout(S);
+    // 同步每一座小屋对应的独立室内布局（旧存档自动把 S.room 挂到第一座小屋）
+    const hs = S.items.filter((x) => x.t === 'house');
+    if (hs.length) {
+      const h0 = hs[0];
+      if (!S.rooms[h0.id]) S.rooms[h0.id] = S.room || SN.defaultRoom();
+      S.room = S.rooms[h0.id];
+      for (const h of hs) {
+        if (!S.rooms[h.id]) S.rooms[h.id] = { nextId: 10, items: [] };
+        const sp = SN.houseSpec(h.k);
+        for (const fi of S.rooms[h.id].items) SN.clampRoomItem(fi, sp);
+      }
+    }
+    S.bugs = [];
     if (!SN.plots(S).length) {                // 没有任何田就没法玩：补上默认的田
       for (const p of SN.defaultItems(loadH).items) if (p.t === 'plot') { p.id = S.nextId++; S.items.push(p); }
     }
@@ -371,8 +502,8 @@
     return { x: it.x + 13, y: Math.min(it.y + 7, maxY) };
   };
 
-  function rollVariant(crop) {
-    const luck = crop.fertUsed ? 3 : 1;
+  function rollVariant(crop, soilBonus) {
+    const luck = (crop.fertUsed ? 3 : 1) * (1 + (soilBonus || 0));
     const V = SN.VARIANTS;
     if (rnd() < V.prism.p * luck) return 'prism';
     if (rnd() < V.giant.p * luck) return 'giant';
@@ -386,12 +517,13 @@
     const wetFor = Math.min(dt, it.water);
     if (it.water > 0) it.water = Math.max(0, it.water - dt);
     if (!c || SN.isRipe(it) || wetFor <= 0) return;
-    const boost = c.fert > 0 ? 1.6 : 1;
+    const ga = SN.gardenAura ? SN.gardenAura(S) : { grow: 0 };
+    const boost = (c.fert > 0 ? 1.6 : 1) * (1 + (ga.grow || 0));
     c.prog += wetFor * boost;
     if (c.fert > 0) c.fert = Math.max(0, c.fert - dt);
     if (c.prog >= SN.CROPS[c.id].grow) {
       c.prog = SN.CROPS[c.id].grow;
-      c.variant = rollVariant(c);
+      c.variant = rollVariant(c, SN.upgradeVal ? SN.upgradeVal(S, 'soil') : 0);
       emit({ type: 'ripe', plot: it, crop: c.id, variant: c.variant });
     }
   }
@@ -424,6 +556,46 @@
     return true;
   };
 
+  SN.gardenAura = function (S) {
+    const out = { grow: 0, coins: 0, ur: 0, mood: 0, bug: 0, counts: {}, active: [] };
+    if (!S || !Array.isArray(S.items) || !SN.DECOR_THEMES) return out;
+    const seenByTheme = {};
+    const seenWonder = new Set();
+    for (const it of S.items) {
+      if (it.t !== 'decor') continue;
+      const cfg = SN.CATALOG.decor[it.k];
+      if (!cfg) continue;
+      if (cfg.theme) (seenByTheme[cfg.theme] = seenByTheme[cfg.theme] || new Set()).add(it.k);
+      if (cfg.wonderAura && !seenWonder.has(it.k)) {
+        seenWonder.add(it.k);
+        for (const [k, v] of Object.entries(cfg.wonderAura)) out[k] = (out[k] || 0) + v;
+      }
+    }
+    for (const tid of (SN.DECOR_THEME_ORDER || [])) {
+      const th = SN.DECOR_THEMES[tid];
+      const cnt = seenByTheme[tid] ? seenByTheme[tid].size : 0;
+      out.counts[tid] = cnt;
+      if (th && cnt >= (th.need || 3)) {
+        for (const [k, v] of Object.entries(th.aura || {})) out[k] = (out[k] || 0) + v;
+        out.active.push({ id: tid, name: th.name, count: cnt, need: th.need || 3, bonusText: th.bonusText });
+      }
+    }
+    return out;
+  };
+
+  SN.upgradeVal = (S, id) => {
+    const u = SN.UPGRADES && SN.UPGRADES[id];
+    const lv = (S && S.upgrades && S.upgrades[id]) || 0;
+    return u ? lv * u.step : 0;
+  };
+  SN.upgradeCost = (S, id) => {
+    const u = SN.UPGRADES && SN.UPGRADES[id];
+    if (!u) return Infinity;
+    const lv = (S && S.upgrades && S.upgrades[id]) || 0;
+    return Math.round((u.base * Math.pow(u.growth, lv)) / 50) * 50;
+  };
+  SN.maxDangos = (S) => (SN.GACHA.dango.maxDangos || 16) + Math.floor(((S && S.upgrades && S.upgrades.training) || 0) / 2);
+
   SN.figurineAura = function (S) {
     const out = { ur: 0, coins: 0, stam: 0, mood: 0, speed: 0, fish: 0 };
     const owned = Array.isArray(S && S.figurines) ? S.figurines : [];
@@ -432,6 +604,11 @@
       if (!f || !f.aura) continue;
       for (const [k, v] of Object.entries(f.aura)) out[k] = (out[k] || 0) + v;
     }
+    const ga = SN.gardenAura(S);
+    out.coins += ga.coins; out.ur += ga.ur + SN.upgradeVal(S, 'soil');
+    out.mood += ga.mood;
+    out.fish += SN.upgradeVal(S, 'fish');
+    out.speed += SN.upgradeVal(S, 'training');
     return out;
   };
 
@@ -465,6 +642,7 @@
     if (c.variant && c.variant !== 'normal') S.stats.rare = (S.stats.rare || 0) + 1;
     const fertUsed = !!c.fertUsed;
     it.crop = null;
+    if (!S._headless) SN.trackDaily(S, 'harvest', 1);
     emit({ type: 'harvest', plot: it, crop: c.id, variant: c.variant || 'normal', value, star: v.star, by });
     // 超低概率触发 UR 奇迹作物伴生（种什么菜都有机会出宝石萝卜 / 糖果萝卜 / 月光水晶瓜！）
     const urP = SN.UR_CROP_BASE_P * (fertUsed ? 2.5 : 1) * (1 + aura.ur);
@@ -521,6 +699,7 @@
       const dg = typeof by === 'number' ? S.dangos.find((x) => x.id === by) : S.dangos[0];
       if (dg) SN.say(dg, 'ur');
     }
+    if (!S._headless) SN.trackDaily(S, 'fish', 1);
     emit({ type: 'catch', pond, fish: id, variant, value, star, by, isUr: def.rarity === 'UR' });
     return true;
   };
@@ -647,12 +826,22 @@
     if (d.st === 'fly') { flyStep(S, d, dt, emit); return; }
     if (d.st === 'dazed') { d.rot *= Math.pow(0.002, dt); if ((d.t -= dt) <= 0) { d.st = 'idle'; d.think = 0.2; d.rot = 0; } return; }
     if (d.st === 'go_home') {
-      const h = SN.house(S);
-      if (!h) { d.st = 'idle'; return; }
-      if (moveToward(d, h.x, Math.min(view.h - 4, h.y + 4), 56 * sp, dt, view)) SN.enterHouse(S, d, emit);
+      const h = (d.targetHouseId && SN.item(S, d.targetHouseId)) || SN.house(S);
+      if (!h || h.t !== 'house') { d.st = 'idle'; d.targetHouseId = null; return; }
+      if (moveToward(d, h.x, Math.min(view.h - 4, h.y + 4), 56 * sp, dt, view)) SN.enterHouse(S, d, emit, h.id);
       return;
     }
-    if (!env.headless && (d.chat -= dt) <= 0) { d.chat = 45 + rnd() * 70; if (d.st === 'idle' && !d.say) SN.say(d, 'idle'); }
+    if (!env.headless && (d.chat -= dt) <= 0) {
+      d.chat = 45 + rnd() * 70;
+      if (d.st === 'idle' && !d.say && !(S.settings && S.settings.zen)) {
+        const curEnv = SN.resolveEnv(S);
+        let ck = 'idle';
+        if (curEnv.weather === 'rain' && rnd() < 0.5) ck = 'weather_rain';
+        else if (curEnv.weather === 'snow' && rnd() < 0.55) ck = 'weather_snow';
+        else if (curEnv.time === 'night' && rnd() < 0.45) ck = 'weather_night';
+        SN.say(d, ck);
+      }
+    }
 
     if (d.st === 'idle') {
       d.idleFor += dt;
@@ -690,7 +879,7 @@
       d.mood = Math.min(100, (d.mood ?? 85) + dt * 1.4);
       if ((d.chat -= dt) <= 0) {
         d.chat = 11 + rnd() * 14;
-        SN.say(d, 'watch');
+        if (!(S.settings && S.settings.zen)) SN.say(d, S.tv && S.tv.paused ? 'watch_pause' : 'watch');
       }
       if ((d.t -= dt) <= 0) {
         if (findTask(S, d, claims)) { d.st = 'idle'; d.think = 0; }
@@ -722,18 +911,103 @@
     }
   }
 
+  // ------------------------------------------------------------------ 昼夜与四季天气系统
+  /** 解析当前生效的昼夜与天气。auto 模式下：时间同步本机小时；天气按季节 25 分钟温和轮换（冬季高概率浪漫飞雪！）。 */
+  SN.resolveEnv = function (S, nowDate) {
+    const cfg = (S && S.settings && S.settings.env) || { time: 'auto', weather: 'auto' };
+    const d = nowDate instanceof Date ? nowDate : new Date();
+    let time = cfg.time || 'auto';
+    if (time === 'auto' || !SN.ENV_TIMES || !SN.ENV_TIMES[time]) {
+      const h = d.getHours();
+      time = (h >= 6 && h < 16) ? 'day' : (h >= 16 && h < 19) ? 'dusk' : 'night';
+    }
+    let weather = cfg.weather || 'auto';
+    if (weather === 'auto' || !SN.ENV_WEATHERS || !SN.ENV_WEATHERS[weather]) {
+      const slot = Math.floor(d.getTime() / (25 * 60 * 1000));
+      const m = d.getMonth() + 1;
+      const winter = (m === 12 || m === 1 || m === 2);
+      const spring = (m >= 3 && m <= 5);
+      const table = winter
+        ? ['snow', 'clear', 'snow', 'clear', 'snow', 'rain', 'snow', 'sakura']
+        : spring
+          ? ['clear', 'sakura', 'clear', 'rain', 'sakura', 'clear', 'rain', 'sakura']
+          : ['clear', 'clear', 'rain', 'clear', 'sakura', 'clear', 'rain', 'clear'];
+      weather = table[((slot % table.length) + table.length) % table.length];
+    }
+    return { time, weather };
+  };
+
+  /** 点击夜空划过的流星 → 许愿成功奖励星屑与金币！ */
+  SN.wishStar = function (S, emit) {
+    const star = rnd() < 0.25 ? 2 : 1;
+    const coins = 50 + Math.floor(rnd() * 51);
+    S.stardust = (S.stardust || 0) + star;
+    S.coins = (S.coins || 0) + coins;
+    S.stats = S.stats || {};
+    S.stats.earned = (S.stats.earned || 0) + coins;
+    S.stats.wishes = (S.stats.wishes || 0) + 1;
+    const outs = S.dangos.filter((d) => !d.inHouse && d.st !== 'held' && d.st !== 'fly');
+    outs.slice(0, 2).forEach((d, idx) => {
+      d.emo = 'excited'; d.emoT = 3.0;
+      d.mood = Math.min(100, (d.mood ?? 85) + 15);
+      d.say = { text: idx === 0 ? '哇流星！！许愿成功啦！' : '亮晶晶的！愿主人天天开心～', t: 2.8 };
+    });
+    const res = { type: 'wish', stardust: star, coins };
+    if (emit) emit(res);
+    return res;
+  };
+
   // ------------------------------------------------------------------ 主循环
   SN.tick = function (S, dt, env) {
     env = env || {};
     S._headless = !!env.headless;
     const emit = env.emit || (() => {});
+    const curEnv = env.headless ? null : SN.resolveEnv(S);
+    const raining = !!(curEnv && curEnv.weather === 'rain');
+    const sakura = !!(curEnv && curEnv.weather === 'sakura');
     for (const it of S.items) {
-      if (it.t === 'plot') growPlot(S, it, dt, emit);
-      else if (it.fs) { if (env.headless && it.fs.by === 'player') it.fs = null; else tickPond(S, it, dt, emit); }
+      if (it.t === 'plot') {
+        if (raining && it.crop && it.water < SN.WATER_MAX) it.water = Math.min(SN.WATER_MAX, it.water + dt * 14);
+        growPlot(S, it, dt, emit);
+      } else if (it.fs) { if (env.headless && it.fs.by === 'player') it.fs = null; else tickPond(S, it, dt, emit); }
       if (it._hopT > 0) it._hopT = Math.max(0, it._hopT - dt);
       if (it._say && (it._say.t -= dt) <= 0) it._say = null;
     }
-    for (const d of S.dangos) stepDango(S, d, dt, env, emit);
+    for (const d of S.dangos) {
+      if (sakura && !d.inHouse) d.mood = Math.min(100, (d.mood ?? 85) + dt * 0.35);
+      stepDango(S, d, dt, env, emit);
+    }
+    if (!env.headless) tickBugs(S, dt, curEnv);
+    // 一起看 B 站真实陪伴奖励：小电视真正在播放视频时，每满 3 分钟送爆米花星屑！
+    if (!env.headless && S.tv && S.tv.open && S.tv.playing) {
+      S.stats = S.stats || {};
+      S.stats.watchSec = (S.stats.watchSec || 0) + dt;
+      S.tv.watchAcc = (S.tv.watchAcc || 0) + dt;
+      S.tv.videoWatchSec = (S.tv.videoWatchSec || 0) + dt;
+      if (S.tv.watchAcc >= 180) {
+        S.tv.watchAcc -= 180;
+        const rStar = 1, rCoins = 60;
+        S.stardust += rStar; S.coins += rCoins;
+        S.stats.earned = (S.stats.earned || 0) + rCoins;
+        for (const d of S.dangos) {
+          if (d.st === 'watch' || d.st === 'go_watch') {
+            d.mood = Math.min(100, (d.mood ?? 85) + 15);
+            d.emo = 'love'; d.emoT = 2.6;
+          }
+        }
+        emit({ type: 'tv_reward', stardust: rStar, coins: rCoins, watchSec: Math.floor(S.stats.watchSec), title: S.tv.title || '' });
+      }
+      // 同一视频看满 18 秒后，通知猫娘本体一次（由 neko.js 严格限频，绝不刷屏）
+      if (S.tv.bvid && S.tv.title && S.tv.videoWatchSec >= 18 && S.tv.nekoSentBvid !== S.tv.bvid) {
+        S.tv.nekoSentBvid = S.tv.bvid;
+        emit({
+          type: 'tv_watch',
+          bvid: S.tv.bvid, title: S.tv.title, up: S.tv.up || '',
+          time: S.tv.time || 0, duration: S.tv.duration || 0,
+          dmLines: Array.isArray(S.tv.dmLines) ? S.tv.dmLines.slice(0, 3) : [],
+        });
+      }
+    }
     S._headless = false;
   };
 
@@ -775,6 +1049,7 @@
     d.stamina = Math.min(100, (d.stamina == null ? 100 : d.stamina) + 4);
     if (!d.inHouse && (d.st === 'idle' || d.st === 'wander')) { d.st = 'cheer'; d.t = d.pers === 'lazy' ? 0.25 : 0.8; d.task = null; }
     SN.say(d, 'pet');
+    SN.trackDaily(S, 'pet', 1);
     emit({ type: 'pet', dango: d, n: d.pers === 'cheer' ? 6 : d.pers === 'lazy' ? 2 : 3 });
   };
 
@@ -923,14 +1198,38 @@
     if (isNew) S.wardrobe.push(picked);
     else { S.stardust += 1; S.coins += 40; }
     const res = { ok: true, id: picked, item: SN.GEAR[picked], isNew, refundStar: isNew ? 0 : 1, refundCoins: isNew ? 0 : 40 };
+    SN.trackDaily(S, 'gacha', 1);
     if (emit) emit(Object.assign({ type: 'gacha_gear' }, res));
     return res;
+  };
+
+  SN.rollGear5 = function (S, payBy, emit) {
+    const cfg = SN.GACHA.gear;
+    const costC = cfg.coins5 || 850, costS = cfg.star5 || 9;
+    if (payBy === 'star') { if (S.stardust < costS) return { ok: false, error: '星屑不够啦' }; S.stardust -= costS; }
+    else { if (S.coins < costC) return { ok: false, error: '金币不够啦' }; S.coins -= costC; }
+    S.wardrobe = Array.isArray(S.wardrobe) ? S.wardrobe : [];
+    const results = [];
+    for (let k = 0; k < 5; k++) {
+      const weights = SN.GEAR_ORDER.map((id) => {
+        const base = SN.GEAR[id].rarity === 'SR' ? 1 : 2;
+        return S.wardrobe.includes(id) ? base : base * 3;
+      });
+      let r = rnd() * weights.reduce((a, b) => a + b, 0), picked = SN.GEAR_ORDER[0];
+      for (let i = 0; i < SN.GEAR_ORDER.length; i++) { r -= weights[i]; if (r <= 0) { picked = SN.GEAR_ORDER[i]; break; } }
+      const isNew = !S.wardrobe.includes(picked);
+      if (isNew) S.wardrobe.push(picked); else { S.stardust += 1; S.coins += 40; }
+      results.push({ id: picked, item: SN.GEAR[picked], rarity: SN.GEAR[picked].rarity, isNew });
+    }
+    SN.trackDaily(S, 'gacha', 5);
+    return { ok: true, results };
   };
 
   /** 星愿盲盒：抽稀有花色团灵与 SSR 悠怡猫猫（10 抽硬保底）。 */
   SN.rollDango = function (S, payBy, emit) {
     const cfg = SN.GACHA.dango;
-    if (S.dangos.length >= cfg.maxDangos) return { ok: false, error: `草地上最多 ${cfg.maxDangos} 只团灵（可以先让多余的休息）` };
+    const maxD = SN.maxDangos(S);
+    if (S.dangos.length >= maxD) return { ok: false, error: `草地上最多 ${maxD} 只团灵（可升级「团灵轻特训」扩容或让多余的休息）` };
     if (!payGacha(S, cfg, payBy)) return { ok: false, error: payBy === 'star' ? '星屑不够啦' : '金币不够啦' };
     S.gacha = S.gacha || { pulls: 0, pity: 0, gotYui: false };
     S.gacha.pulls++; S.gacha.pity++;
@@ -978,11 +1277,112 @@
       }
     }
     const res = { ok: true, rarity, dango: d, bonusGear };
+    SN.trackDaily(S, 'gacha', 1);
     if (emit) emit(Object.assign({ type: 'gacha_dango' }, res));
     return res;
   };
 
-  /** 官方 UR 猫娘手办盲盒：8 尊高颜值 Q 版猫娘，未拥有的权重 ×5，每尊自带永久全农场光环，可摆草地上！ */
+  function rollLuxuryOne(S, forceSrPlus, emit) {
+    const cfg = SN.GACHA.figurine;
+    S.figurines = Array.isArray(S.figurines) ? S.figurines : [];
+    S.furnBag = S.furnBag || {};
+    S.furnOwned = Array.isArray(S.furnOwned) ? S.furnOwned : [];
+    S.dishes = S.dishes || {};
+    S.gacha = S.gacha || { pulls: 0, pity: 0, gotYui: false, luxPitySsr: 0, luxPityUr: 0 };
+    S.gacha.luxPitySsr = (S.gacha.luxPitySsr || 0) + 1;
+    S.gacha.luxPityUr = (S.gacha.luxPityUr || 0) + 1;
+
+    const r = rnd();
+    const hitUr = S.gacha.luxPityUr >= (cfg.pityUr || 36) || r < 0.028;
+    const hitSsr = !hitUr && (S.gacha.luxPitySsr >= (cfg.pitySsr || 15) || r < 0.11);
+    const hitSr = !hitUr && !hitSsr && (forceSrPlus || r < 0.36);
+
+    const addFurn = (k) => {
+      S.furnBag[k] = Math.min(99, (S.furnBag[k] || 0) + 1);
+      const isNew = !S.furnOwned.includes(k);
+      if (isNew) S.furnOwned.push(k);
+      return isNew;
+    };
+
+    if (hitUr) {
+      S.gacha.luxPityUr = 0; S.gacha.luxPitySsr = 0;
+      const weights = SN.FIGURINE_ORDER.map((id) => (S.figurines.includes(id) ? 1 : 5));
+      let rr = rnd() * weights.reduce((a, b) => a + b, 0), picked = SN.FIGURINE_ORDER[0];
+      for (let i = 0; i < SN.FIGURINE_ORDER.length; i++) { rr -= weights[i]; if (rr <= 0) { picked = SN.FIGURINE_ORDER[i]; break; } }
+      const isNew = !S.figurines.includes(picked);
+      if (isNew) S.figurines.push(picked);
+      else { S.stardust += 8; S.coins += 600; }
+      const res = { ok: true, kind: 'figurine', rarity: 'UR', id: picked, fig: SN.FIGURINES[picked], isNew, refundStar: isNew ? 0 : 8, refundCoins: isNew ? 0 : 600 };
+      if (emit) emit(Object.assign({ type: 'gacha_figurine' }, res));
+      return res;
+    }
+    if (hitSsr) {
+      S.gacha.luxPitySsr = 0;
+      const pool = SN.FURN_ORDER.filter((k) => SN.FURN[k].rarity === 'SSR');
+      const weights = pool.map((k) => (S.furnOwned.includes(k) ? 1 : 4));
+      let rr = rnd() * weights.reduce((a, b) => a + b, 0), picked = pool[0];
+      for (let i = 0; i < pool.length; i++) { rr -= weights[i]; if (rr <= 0) { picked = pool[i]; break; } }
+      const isNew = addFurn(picked);
+      const res = { ok: true, kind: 'furn', rarity: 'SSR', id: picked, furn: SN.FURN[picked], isNew };
+      if (emit) emit(Object.assign({ type: 'gacha_luxury' }, res));
+      return res;
+    }
+    if (hitSr) {
+      const pool = SN.FURN_ORDER.filter((k) => SN.FURN[k].rarity === 'SR');
+      const weights = pool.map((k) => (S.furnOwned.includes(k) ? 1 : 3));
+      let rr = rnd() * weights.reduce((a, b) => a + b, 0), picked = pool[0];
+      for (let i = 0; i < pool.length; i++) { rr -= weights[i]; if (rr <= 0) { picked = pool[i]; break; } }
+      const isNew = addFurn(picked);
+      const res = { ok: true, kind: 'furn', rarity: 'SR', id: picked, furn: SN.FURN[picked], isNew };
+      if (emit) emit(Object.assign({ type: 'gacha_luxury' }, res));
+      return res;
+    }
+    if (rnd() < 0.55) {
+      const pool = SN.FURN_ORDER.filter((k) => SN.FURN[k].rarity === 'N' || SN.FURN[k].rarity === 'R');
+      const picked = pool[Math.floor(rnd() * pool.length)];
+      const isNew = addFurn(picked);
+      const res = { ok: true, kind: 'furn', rarity: SN.FURN[picked].rarity, id: picked, furn: SN.FURN[picked], isNew };
+      if (emit) emit(Object.assign({ type: 'gacha_luxury' }, res));
+      return res;
+    }
+    const dishId = SN.DISH_ORDER[Math.floor(rnd() * SN.DISH_ORDER.length)];
+    const qty = SN.DISHES[dishId].rarity === 'N' ? 2 : 1;
+    S.dishes[dishId] = Math.min(99, (S.dishes[dishId] || 0) + qty);
+    const res = { ok: true, kind: 'dish', rarity: SN.DISHES[dishId].rarity, id: dishId, dish: SN.DISHES[dishId], qty, isNew: false };
+    if (emit) emit(Object.assign({ type: 'gacha_luxury' }, res));
+    return res;
+  }
+
+  /** ✨ 星光奢华宝匣（单抽，支持免费宝匣券 / 金币 / 星屑） */
+  SN.rollLuxury = function (S, payBy, emit) {
+    const cfg = SN.GACHA.figurine;
+    if (payBy === 'ticket') {
+      if ((S.tickets || 0) < 1) return { ok: false, error: '没有免费宝匣券啦' };
+      S.tickets -= 1;
+    } else if (!payGacha(S, cfg, payBy)) return { ok: false, error: payBy === 'star' ? '星屑不够啦' : '金币不够啦' };
+    SN.trackDaily(S, 'gacha', 1);
+    return rollLuxuryOne(S, false, emit);
+  };
+
+  /** ✨ 星光奢华宝匣十连抽（9 折金币/星屑，保底至少 1 件 SR+！） */
+  SN.rollLuxury10 = function (S, payBy, emit) {
+    const cfg = SN.GACHA.figurine;
+    const costC = cfg.coins10 || 5400, costS = cfg.star10 || 36;
+    if (payBy === 'star') { if (S.stardust < costS) return { ok: false, error: '星屑不够啦' }; S.stardust -= costS; }
+    else { if (S.coins < costC) return { ok: false, error: '金币不够啦' }; S.coins -= costC; }
+    const results = [];
+    let gotSrPlus = false;
+    for (let i = 0; i < 10; i++) {
+      const force = (i === 9 && !gotSrPlus);
+      const r = rollLuxuryOne(S, force, i === 9 ? emit : (ev) => { if (ev.rarity === 'UR' || ev.rarity === 'SSR') emit && emit(ev); });
+      if (r.rarity === 'UR' || r.rarity === 'SSR' || r.rarity === 'SR') gotSrPlus = true;
+      results.push(r);
+    }
+    SN.trackDaily(S, 'gacha', 10);
+    return { ok: true, results };
+  };
+
+  /** 官方 UR 猫娘手办直抽（保留供旧测试兼容；正式 UI 走 SN.rollLuxury 多档宝匣） */
   SN.rollFigurine = function (S, payBy, emit) {
     const cfg = SN.GACHA.figurine;
     if (!payGacha(S, cfg, payBy)) return { ok: false, error: payBy === 'star' ? '星屑不够啦' : '金币不够啦' };
@@ -1040,88 +1440,166 @@
     return { ok: true, star, name: d.name };
   };
 
-  // ------------------------------------------------------------------ 小屋室内 DIY / 休息 / 料理系统
-  SN.house = (S) => S.items.find((i) => i.t === 'house') || null;
-  SN.inHouseDangos = (S) => S.dangos.filter((d) => d.inHouse);
+  // ------------------------------------------------------------------ 多小屋独立室内 DIY / 休息 / 料理系统
+  SN.houses = (S) => S.items.filter((i) => i.t === 'house');
+  SN.house = (S, hid) => (hid != null ? S.items.find((i) => i.t === 'house' && i.id === hid) : null) || S.items.find((i) => i.t === 'house') || null;
+  SN.houseSpec = (skinOrHouse) => {
+    const k = typeof skinOrHouse === 'string' ? skinOrHouse : (skinOrHouse && skinOrHouse.k);
+    return (SN.HOUSE_SPECS && SN.HOUSE_SPECS[k]) || SN.HOUSE_SPECS.blue;
+  };
+  SN.inHouseDangos = (S, hid) => (hid == null ? S.dangos.filter((d) => !!d.inHouse) : S.dangos.filter((d) => d.inHouse === hid || (d.inHouse === true && SN.house(S) && SN.house(S).id === hid)));
 
-  SN.clampRoomItem = function (it) {
+  SN.getRoom = function (S, houseId) {
+    const h = SN.house(S, houseId);
+    const hid = h ? h.id : 1;
+    const spec = SN.houseSpec(h);
+    S.rooms = S.rooms || {};
+    if (!S.rooms[hid]) {
+      const hs = SN.houses(S);
+      if (hs.length && hs[0].id === hid && S.room && Array.isArray(S.room.items)) S.rooms[hid] = S.room;
+      else S.rooms[hid] = { nextId: 10, items: [] };
+    }
+    const h0 = SN.house(S);
+    if (h0 && h0.id === hid) S.room = S.rooms[hid];
+    return { house: h, hid, room: S.rooms[hid], spec };
+  };
+
+  SN.clampRoomItem = function (it, spec) {
+    spec = spec || SN.HOUSE_SPECS.blue;
     const f = SN.FURN[it.k];
-    const minY = f && f.wall ? 108 : SN.ROOM_FLOOR + 18;
-    const maxY = f && f.wall ? 128 : SN.ROOM_H - 6;
-    it.x = clamp(Math.round(it.x), 36, SN.ROOM_W - 36);
+    const minY = f && f.wall ? spec.floor + 4 : spec.floor + 18;
+    const maxY = f && f.wall ? spec.floor + 24 : spec.h - 6;
+    it.x = clamp(Math.round(it.x), 36, spec.w - 36);
     it.y = clamp(Math.round(it.y), minY, maxY);
     return it;
   };
 
-  /** 小屋舒适度与恢复倍率：不同家具按 100% 累加，重复同款按 35% 累加，鼓励多样性 DIY。 */
-  SN.roomStats = function (S) {
-    const items = (S.room && Array.isArray(S.room.items)) ? S.room.items : [];
+  /** 小屋舒适度、恢复倍率与主题家具套装共鸣（同屋集齐 3 件 / 6 件触发额外套装加成！） */
+  SN.roomStats = function (S, houseId) {
+    const { room, spec } = SN.getRoom(S, houseId);
+    const items = (room && Array.isArray(room.items)) ? room.items : [];
     const seen = new Set();
+    const setCounts = {};
     let comfort = 0, stam = 0, mood = 0, food = 0, seats = 0;
     for (const it of items) {
       const f = SN.FURN[it.k];
       if (!f) continue;
-      const w = seen.has(it.k) ? 0.35 : 1.0;
+      const first = !seen.has(it.k);
+      const w = first ? 1.0 : 0.35;
       seen.add(it.k);
+      if (first && f.set) setCounts[f.set] = (setCounts[f.set] || 0) + 1;
       comfort += f.comfort * w;
       stam += (f.stam || 0) * w;
       mood += (f.mood || 0) * w;
       food += (f.foodMul || 0) * w;
       seats += (f.seats || 0);
     }
+    const sets = [];
+    for (const sid of (SN.FURN_SET_ORDER || [])) {
+      const cnt = setCounts[sid] || 0;
+      const sd = SN.FURN_SETS[sid];
+      if (!sd || cnt < 3) continue;
+      const tier = cnt >= 6 ? 6 : 3;
+      const b = tier === 6 ? sd.bonus6 : sd.bonus3;
+      comfort += b.comfort; stam += b.stam; mood += b.mood;
+      sets.push({ id: sid, name: sd.name, count: cnt, tier });
+    }
     comfort = Math.round(comfort);
-    const grade = comfort >= 120 ? '星光豪宅' : comfort >= 75 ? '温馨小家' : comfort >= 35 ? '舒适小屋' : '简约小窝';
+    const grade = comfort >= 220 ? '梦境宫殿' : comfort >= 120 ? '星光豪宅' : comfort >= 75 ? '温馨小家' : comfort >= 35 ? '舒适小屋' : '简约小窝';
     return {
-      comfort, grade, seats,
-      stamMul: Math.min(3.5, +(1 + stam).toFixed(2)),
-      moodMul: Math.min(3.5, +(1 + mood).toFixed(2)),
-      foodMul: Math.min(1.6, +(1 + food).toFixed(2)),
+      comfort, grade, seats, sets, maxFurn: spec.maxFurn, count: items.length,
+      stamMul: Math.min(2.8, +(1 + stam * 0.72).toFixed(2)),
+      moodMul: Math.min(2.8, +(1 + mood * 0.72).toFixed(2)),
+      foodMul: Math.min(1.45, +(1 + food * 0.75).toFixed(2)),
     };
   };
 
-  SN.roomPlace = function (S, k, x, y, emit) {
+  SN.roomPlace = function (S, k, x, y, emit, houseId) {
     const f = SN.FURN[k];
     if (!f) return { ok: false, error: '未知家具' };
-    S.room = S.room || SN.defaultRoom();
-    if (S.room.items.length >= 24) return { ok: false, error: '屋里摆得太满啦（最多 24 件）' };
-    if (S.coins < f.cost) return { ok: false, error: '金币不够啦' };
-    S.coins -= f.cost;
-    const it = SN.clampRoomItem({ id: S.room.nextId++, k, x: x == null ? 90 + rnd() * 160 : x, y: y == null ? (f.wall ? 118 : 148 + rnd() * 42) : y });
-    S.room.items.push(it);
-    if (emit) emit({ type: 'room_place', item: it, furn: f });
-    return { ok: true, item: it };
+    const { room, spec } = SN.getRoom(S, houseId);
+    if (room.items.length >= spec.maxFurn) return { ok: false, error: `这间屋子放满啦（最多 ${spec.maxFurn} 件，换更大的小屋可放更多哦！）` };
+    S.furnBag = S.furnBag || {};
+    S.furnOwned = Array.isArray(S.furnOwned) ? S.furnOwned : [];
+    const fromBag = (S.furnBag[k] || 0) > 0;
+    if (fromBag) {
+      S.furnBag[k]--;
+      if (S.furnBag[k] <= 0) delete S.furnBag[k];
+    } else {
+      if (f.gachaOnly) return { ok: false, error: '这是「星光奢华宝匣」限定华丽家具，去盲盒里抽到后可免费摆进屋里！' };
+      if (S.coins < f.cost) return { ok: false, error: '金币不够啦' };
+      S.coins -= f.cost;
+    }
+    if (!S.furnOwned.includes(k)) S.furnOwned.push(k);
+    const it = SN.clampRoomItem({
+      id: room.nextId++, k,
+      x: x == null ? 64 + rnd() * (spec.w - 128) : x,
+      y: y == null ? (f.wall ? spec.floor + 14 : spec.floor + 36 + rnd() * Math.max(24, spec.h - spec.floor - 54)) : y,
+    }, spec);
+    room.items.push(it);
+    SN.trackDaily(S, 'build', 1);
+    if (emit) emit({ type: 'room_place', item: it, furn: f, fromBag });
+    return { ok: true, item: it, fromBag };
   };
 
-  SN.roomMove = function (S, id, x, y) {
-    const it = S.room && S.room.items.find((o) => o.id === id);
+  SN.roomMove = function (S, id, x, y, houseId) {
+    const { room, spec } = SN.getRoom(S, houseId);
+    const it = room && room.items.find((o) => o.id === id);
     if (!it) return false;
     it.x = x; it.y = y;
-    SN.clampRoomItem(it);
+    SN.clampRoomItem(it, spec);
     return true;
   };
 
-  SN.roomRemove = function (S, id) {
-    if (!S.room) return { ok: false };
-    const i = S.room.items.findIndex((o) => o.id === id);
+  SN.roomRemove = function (S, id, houseId, toBag) {
+    const { room, hid } = SN.getRoom(S, houseId);
+    if (!room) return { ok: false };
+    const i = room.items.findIndex((o) => o.id === id);
     if (i < 0) return { ok: false };
-    const it = S.room.items[i], f = SN.FURN[it.k];
-    S.room.items.splice(i, 1);
-    const refund = f ? Math.floor(f.cost * 0.5) : 0;
-    S.coins += refund;
-    for (const d of S.dangos) if (d.rSeat === id) { d.rSeat = null; d.rSt = 'idle'; }
-    return { ok: true, refund, name: f ? f.name : '家具' };
+    const it = room.items[i], f = SN.FURN[it.k];
+    room.items.splice(i, 1);
+    const keepBag = !!(toBag || (f && f.gachaOnly));
+    let refund = 0;
+    if (keepBag) {
+      S.furnBag = S.furnBag || {};
+      S.furnBag[it.k] = Math.min(99, (S.furnBag[it.k] || 0) + 1);
+    } else {
+      refund = f ? Math.floor(f.cost * 0.5) : 0;
+      S.coins += refund;
+    }
+    for (const d of S.dangos) if ((d.inHouse === hid || d.inHouse === true) && d.rSeat === id) { d.rSeat = null; d.rSt = 'idle'; }
+    return { ok: true, refund, bagged: keepBag, name: f ? f.name : '家具' };
   };
 
-  function pickRoomSeat(S, d) {
-    const items = (S.room && S.room.items) || [];
+  function pickHouseForDango(S, preferHid) {
+    const hs = SN.houses(S);
+    if (!hs.length) return null;
+    if (preferHid != null) {
+      const exact = hs.find((h) => h.id === preferHid);
+      if (exact) return exact;
+    }
+    if (hs.length === 1) return hs[0];
+    // 团灵自由挑选最舒服、还有空床/空座的小屋串门！
+    const scored = hs.map((h) => {
+      const rs = SN.roomStats(S, h.id);
+      const inside = SN.inHouseDangos(S, h.id).length;
+      const freeSeats = Math.max(0, rs.seats - inside);
+      return { h, score: freeSeats * 45 + rs.comfort * 0.4 + rnd() * 28 - inside * 12 };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].h;
+  }
+
+  function pickRoomSeat(S, d, houseId) {
+    const { room, hid } = SN.getRoom(S, houseId);
+    const items = (room && room.items) || [];
     const counts = new Map();
-    for (const o of S.dangos) if (o.inHouse && o.id !== d.id && o.rSeat != null) counts.set(o.rSeat, (counts.get(o.rSeat) || 0) + 1);
+    for (const o of SN.inHouseDangos(S, hid)) if (o.id !== d.id && o.rSeat != null) counts.set(o.rSeat, (counts.get(o.rSeat) || 0) + 1);
     const cands = items.filter((it) => {
       const f = SN.FURN[it.k];
       return f && f.seats > 0 && (counts.get(it.id) || 0) < f.seats;
     });
     if (!cands.length) return null;
-    // 优先挑恢复最好的家具（沙发 > 猫窝 > 抱枕）
     cands.sort((a, b) => (SN.FURN[b.k].stam + SN.FURN[b.k].mood) - (SN.FURN[a.k].stam + SN.FURN[a.k].mood));
     const chosen = cands[0], idx = counts.get(chosen.id) || 0;
     const f = SN.FURN[chosen.k];
@@ -1129,36 +1607,40 @@
     return { id: chosen.id, x: chosen.x + ox, y: chosen.y + (f.seatDy || -14) };
   }
 
-  SN.sendHome = function (S, d, emit, manual) {
+  SN.sendHome = function (S, d, emit, manual, houseId) {
     if (!d || d.inHouse) return false;
+    const h = pickHouseForDango(S, houseId);
+    if (!h) return false;
     release(S, d);
     d.stayHome = manual ? 25 : 0;
+    d.targetHouseId = h.id;
     if (manual) {
-      SN.enterHouse(S, d, emit);
-      d.say = { text: '回屋歇会儿啦～', t: 2.0 };
+      SN.enterHouse(S, d, emit, h.id);
+      d.say = { text: `去${SN.houseSpec(h).name}歇会儿啦～`, t: 2.0 };
       return true;
     }
-    if (!SN.house(S)) return false;
     d.st = 'go_home';
     d.say = { text: (d.stamina ?? 100) <= 18 ? '好累呀，回屋歇会儿～' : '想回屋窝一会儿…', t: 2.2 };
     return true;
   };
 
-  SN.enterHouse = function (S, d, emit) {
+  SN.enterHouse = function (S, d, emit, houseId) {
+    const { hid, spec } = SN.getRoom(S, houseId != null ? houseId : d.targetHouseId);
     release(S, d);
-    d.inHouse = true; d.st = 'idle'; d.z = 0; d.rot = 0; d.vx = d.vz = 0;
-    d.rx = 165 + (rnd() * 30 - 15); d.ry = SN.ROOM_H - 12;
-    const seat = pickRoomSeat(S, d);
+    d.inHouse = hid; d.targetHouseId = null; d.st = 'idle'; d.z = 0; d.rot = 0; d.vx = d.vz = 0;
+    d.rx = spec.w / 2 + (rnd() * 30 - 15); d.ry = spec.h - 12;
+    const seat = pickRoomSeat(S, d, hid);
     if (seat) { d.rSeat = seat.id; d.rtx = seat.x; d.rty = seat.y; d.rSt = 'walk'; }
-    else { d.rSeat = null; d.rtx = 70 + rnd() * 200; d.rty = SN.ROOM_FLOOR + 34 + rnd() * 58; d.rSt = 'walk'; }
+    else { d.rSeat = null; d.rtx = 60 + rnd() * (spec.w - 120); d.rty = spec.floor + 32 + rnd() * Math.max(24, spec.h - spec.floor - 48); d.rSt = 'walk'; }
     d.rT = 4 + rnd() * 4;
-    if (emit) emit({ type: 'enter_house', dango: d });
+    if (emit) emit({ type: 'enter_house', dango: d, houseId: hid });
   };
 
   SN.leaveHouse = function (S, d, emit) {
     if (!d || !d.inHouse) return false;
+    const hid = typeof d.inHouse === 'number' ? d.inHouse : null;
     d.inHouse = false; d.rSeat = null; d.stayHome = 0;
-    const h = SN.house(S);
+    const h = SN.house(S, hid);
     if (h) { d.x = clamp(h.x + (rnd() * 24 - 12), 20, S.view.w - SN.TAB_W - 20); d.y = clamp(h.y + 8, SN.GROUND_TOP + 30, S.view.h - 4); }
     d.st = 'cheer'; d.t = 0.8; d.idleFor = 0;
     d.say = { text: '充好电啦，出门干活！', t: 2.0 };
@@ -1167,13 +1649,15 @@
   };
 
   function stepInHouse(S, d, dt, emit) {
-    const rs = SN.roomStats(S);
+    const hid = typeof d.inHouse === 'number' ? d.inHouse : null;
+    const { room, spec } = SN.getRoom(S, hid);
+    const rs = SN.roomStats(S, hid);
     const aura = SN.figurineAura(S);
     const onSeat = d.rSeat != null && d.rSt === 'nap';
     const seatBonus = onSeat ? 1.25 : 1.0;
     d.stamina = Math.min(100, (d.stamina ?? 100) + dt * 3.2 * rs.stamMul * seatBonus * (1 + aura.stam));
     d.mood = Math.min(100, (d.mood ?? 85) + dt * 2.2 * rs.moodMul * seatBonus * (1 + aura.mood));
-    if (onSeat && (d.chat -= dt) <= 0) { d.chat = 14 + rnd() * 18; SN.say(d, 'sleep'); }
+    if (onSeat && (d.chat -= dt) <= 0) { d.chat = 14 + rnd() * 18; if (!(S.settings && S.settings.zen)) SN.say(d, 'sleep'); }
     if (d.stayHome > 0) d.stayHome = Math.max(0, d.stayHome - dt);
     if (d.rSt === 'walk') {
       const dx = d.rtx - d.rx, dy = d.rty - d.ry, dist = Math.hypot(dx, dy);
@@ -1188,24 +1672,155 @@
     } else {
       d.rT -= dt;
       if (d.rSeat != null) {
-        // 确认家具还在，并且家具被拖动时跟着移过去
-        const fIt = S.room && S.room.items.find((o) => o.id === d.rSeat);
+        const fIt = room && room.items.find((o) => o.id === d.rSeat);
         if (!fIt) { d.rSeat = null; d.rSt = 'idle'; }
         else {
           const f = SN.FURN[fIt.k];
-          const mates = S.dangos.filter((o) => o.inHouse && o.rSeat === fIt.id);
+          const mates = SN.inHouseDangos(S, hid).filter((o) => o.rSeat === fIt.id);
           const idx = mates.indexOf(d);
           const ox = f.seats === 2 ? (idx === 0 ? -18 : 18) : 0;
           d.rx = fIt.x + ox; d.ry = fIt.y + (f.seatDy || -14);
         }
       } else if (d.rT <= 0) {
-        const seat = pickRoomSeat(S, d);
+        const seat = pickRoomSeat(S, d, hid);
         if (seat) { d.rSeat = seat.id; d.rtx = seat.x; d.rty = seat.y; d.rSt = 'walk'; }
-        else { d.rtx = 52 + rnd() * (SN.ROOM_W - 104); d.rty = SN.ROOM_FLOOR + 34 + rnd() * 60; d.rSt = 'walk'; }
+        else { d.rtx = 52 + rnd() * (spec.w - 104); d.rty = spec.floor + 32 + rnd() * Math.max(24, spec.h - spec.floor - 48); d.rSt = 'walk'; }
       }
     }
     if (d.stamina >= 94 && d.mood >= 78 && d.stayHome <= 0) SN.leaveHouse(S, d, emit);
   }
+
+  // ------------------------------------------------------------------ 玩法三：草地灵蝶捕虫
+  let _bugId = 1;
+  function pickBugKind(env, bugAura) {
+    const rareMul = 1 + (bugAura || 0);
+    const ws = SN.BUG_ORDER.map((k) => {
+      let w = SN.BUGS[k].w;
+      if (SN.BUGS[k].rarity === 'SR' || SN.BUGS[k].rarity === 'UR') w *= rareMul;
+      if (env && env.weather === 'sakura' && k === 'sakura') w *= 3;
+      if (env && env.time === 'night' && k === 'moonmoth') w *= 4;
+      if (env && env.time === 'night' && k === 'nebula') w *= 2;
+      return w;
+    });
+    let r = rnd() * ws.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < SN.BUG_ORDER.length; i++) { r -= ws[i]; if (r <= 0) return SN.BUG_ORDER[i]; }
+    return SN.BUG_ORDER[0];
+  }
+
+  function tickBugs(S, dt, env) {
+    S.bugs = S.bugs || [];
+    const maxX = Math.max(320, (S.view ? S.view.w : 1200) - SN.TAB_W - 24);
+    const maxY = (S.view ? S.view.h : SN.DEFAULT_H) - 18;
+    const minY = SN.GROUND_TOP - 8;
+    for (let i = S.bugs.length - 1; i >= 0; i--) {
+      const b = S.bugs[i];
+      b.t += dt; b.ph += dt * 4.2;
+      b.x += b.vx * dt;
+      b.y = clamp(b.by + Math.sin(b.ph * 0.7) * 14, minY, maxY);
+      if (b.t >= b.ttl || b.x < -30 || b.x > maxX + 40) S.bugs.splice(i, 1);
+    }
+    S._bugCd = (S._bugCd == null ? 6 : S._bugCd) - dt;
+    if (S._bugCd <= 0 && S.bugs.length < 2) {
+      S._bugCd = 15 + rnd() * 14;
+      const fromLeft = rnd() < 0.5;
+      const k = pickBugKind(env, SN.gardenAura ? SN.gardenAura(S).bug : 0);
+      const by = minY + 18 + rnd() * Math.max(24, maxY - minY - 34);
+      S.bugs.push({
+        id: _bugId++, k,
+        x: fromLeft ? 10 : maxX - 10, y: by, by,
+        vx: (fromLeft ? 1 : -1) * (18 + rnd() * 18),
+        ph: rnd() * 6.3, t: 0, ttl: 26 + rnd() * 10,
+      });
+    }
+  }
+
+  SN.catchBug = function (S, bugId, emit) {
+    S.bugs = S.bugs || [];
+    const idx = S.bugs.findIndex((b) => b.id === bugId);
+    if (idx < 0) return null;
+    const bug = S.bugs.splice(idx, 1)[0];
+    const def = SN.BUGS[bug.k];
+    if (!def) return null;
+    const aura = SN.figurineAura(S);
+    const value = Math.round(def.sell * (1 + aura.coins));
+    const star = def.star || 0;
+    S.coins += value; S.stardust += star;
+    S.stats = S.stats || {};
+    S.stats.earned = (S.stats.earned || 0) + value;
+    S.stats.bugs = S.stats.bugs || {};
+    const first = !S.stats.bugs[bug.k];
+    S.stats.bugs[bug.k] = (S.stats.bugs[bug.k] || 0) + 1;
+    if (def.rarity === 'SR' || def.rarity === 'UR') S.stats.rare = (S.stats.rare || 0) + 1;
+    const res = { type: 'catch_bug', bug, k: bug.k, def, value, star, first };
+    SN.trackDaily(S, 'bug', 1);
+    if (emit) emit(res);
+    return res;
+  };
+
+  // ------------------------------------------------------------------ 玩法四：星海热气球探险（挂机收宝 + 秘境珍宝）
+  SN.expeditionReady = (S, nowMs) => !!(S && S.expedition && (nowMs || Date.now()) >= S.expedition.endAt);
+
+  SN.startExpedition = function (S, routeId, emit, nowMs) {
+    const rt = SN.EXPEDITIONS && SN.EXPEDITIONS[routeId];
+    if (!rt) return { ok: false, error: '未知航线' };
+    if (S.expedition) return { ok: false, error: '热气球已经在星海探险中啦～' };
+    if (S.dangos.length < rt.need) return { ok: false, error: `这条航线至少需要 ${rt.need} 只团灵同行哦` };
+    const t0 = nowMs || Date.now();
+    const names = S.dangos.slice(0, rt.need).map((d) => d.name);
+    const durScale = Math.max(0.65, 1 - SN.upgradeVal(S, 'balloon'));
+    S.expedition = { route: routeId, startAt: t0, endAt: t0 + Math.round(rt.dur * durScale) * 1000, names };
+    SN.trackDaily(S, 'exp', 1);
+    if (emit) emit({ type: 'exp_start', route: routeId, def: rt, names });
+    return { ok: true, expedition: S.expedition };
+  };
+
+  SN.claimExpedition = function (S, emit, nowMs) {
+    if (!S.expedition) return { ok: false, error: '当前没有进行中的探险' };
+    if (!SN.expeditionReady(S, nowMs)) return { ok: false, error: '热气球还在返航路上，稍等一下哦～' };
+    const exp = S.expedition;
+    const rt = SN.EXPEDITIONS[exp.route];
+    S.expedition = null;
+    if (!rt) return { ok: false, error: '航线无效' };
+    S.relics = Array.isArray(S.relics) ? S.relics : [];
+    const relicMul = 1 + S.relics.length * 0.025;
+    const coins = Math.round((rt.coins[0] + rnd() * (rt.coins[1] - rt.coins[0])) * relicMul);
+    const star = Math.round(rt.star[0] + rnd() * (rt.star[1] - rt.star[0]));
+    S.coins += coins; S.stardust += star;
+    S.stats = S.stats || {};
+    S.stats.earned = (S.stats.earned || 0) + coins;
+    S.stats.exps = (S.stats.exps || 0) + 1;
+    // 概率带回一件主题家具或一份暖心料理
+    let bonusFurn = null, bonusDish = null;
+    if (rnd() < rt.furnP) {
+      const preferSet = exp.route === 'mushroom' ? 'mushroom' : exp.route === 'aurora' ? 'winter' : exp.route === 'galaxy' ? 'starry' : null;
+      const pool = SN.FURN_ORDER.filter((k) => !SN.FURN[k].gachaOnly && (!preferSet || SN.FURN[k].set === preferSet));
+      if (pool.length) {
+        const fk = pool[Math.floor(rnd() * pool.length)];
+        S.furnBag = S.furnBag || {}; S.furnOwned = Array.isArray(S.furnOwned) ? S.furnOwned : [];
+        S.furnBag[fk] = Math.min(99, (S.furnBag[fk] || 0) + 1);
+        if (!S.furnOwned.includes(fk)) S.furnOwned.push(fk);
+        bonusFurn = { id: fk, furn: SN.FURN[fk] };
+      }
+    } else {
+      const dk = SN.DISH_ORDER[Math.floor(rnd() * SN.DISH_ORDER.length)];
+      S.dishes = S.dishes || {}; S.dishes[dk] = Math.min(99, (S.dishes[dk] || 0) + 1);
+      bonusDish = { id: dk, dish: SN.DISHES[dk] };
+    }
+    // 概率解锁该航线的秘境纪念珍宝！
+    let newRelic = null;
+    const relP = Math.min(0.95, rt.relicP + SN.upgradeVal(S, 'balloon') * 0.5);
+    if (rnd() < relP) {
+      const rPool = SN.RELIC_ORDER.filter((k) => SN.RELICS[k].route === exp.route && !S.relics.includes(k));
+      if (rPool.length) {
+        const rk = rPool[Math.floor(rnd() * rPool.length)];
+        S.relics.push(rk);
+        newRelic = { id: rk, relic: SN.RELICS[rk] };
+      }
+    }
+    const res = { ok: true, type: 'exp_claim', route: exp.route, def: rt, coins, star, bonusFurn, bonusDish, newRelic };
+    if (emit) emit(res);
+    return res;
+  };
 
   SN.canCook = function (S, dishId, useCoins) {
     const def = SN.DISHES[dishId];
@@ -1228,6 +1843,7 @@
     S.dishes = S.dishes || {};
     S.dishes[dishId] = Math.min(99, (S.dishes[dishId] || 0) + 1);
     const res = { ok: true, dishId, dish: def, count: S.dishes[dishId] };
+    SN.trackDaily(S, 'cook', 1);
     if (emit) emit(Object.assign({ type: 'cook' }, res));
     return res;
   };
@@ -1249,8 +1865,158 @@
       ['好好吃！满血复活～', `${def.name}最棒啦！冲呀！`];
     d.say = { text: eatLines[Math.floor(rnd() * eatLines.length)], t: 2.3 };
     const res = { ok: true, dango: d, dishId, dish: def };
+    SN.trackDaily(S, 'cook', 1);
     if (emit) emit(Object.assign({ type: 'feed' }, res));
     return res;
+  };
+
+  // ------------------------------------------------------------------ 星屑祈愿升级 / 金币换星屑 / 累计来访礼 / 今日小事 / 荣誉里程碑
+  SN.buyUpgrade = function (S, id, emit) {
+    const u = SN.UPGRADES && SN.UPGRADES[id];
+    if (!u) return { ok: false, error: '未知祈愿项' };
+    S.upgrades = Object.assign({ soil: 0, fish: 0, balloon: 0, training: 0 }, S.upgrades || {});
+    if (S.upgrades[id] >= u.max) return { ok: false, error: '这项祈愿已经满级啦～' };
+    const cost = SN.upgradeCost(S, id);
+    if (S.coins < cost) return { ok: false, error: '金币不够啦' };
+    S.coins -= cost;
+    S.upgrades[id] += 1;
+    const res = { ok: true, id, lv: S.upgrades[id], cost, name: u.name };
+    if (emit) emit(Object.assign({ type: 'upgrade' }, res));
+    return res;
+  };
+
+  SN.exchangeStardust = function (S, idx, emit) {
+    const ex = SN.EXCHANGE && SN.EXCHANGE[idx];
+    if (!ex) return { ok: false, error: '无效兑换项' };
+    if (S.coins < ex.coins) return { ok: false, error: '金币不够啦' };
+    S.coins -= ex.coins;
+    S.stardust += ex.star;
+    const res = { ok: true, coins: ex.coins, star: ex.star };
+    if (emit) emit(Object.assign({ type: 'exchange' }, res));
+    return res;
+  };
+
+  SN.todayStr = function (nowDate) {
+    const d = nowDate instanceof Date ? nowDate : new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  SN.ensureDaily = function (S, nowDate) {
+    S.daily = Object.assign({ loginDays: 0, lastLogin: '', taskDate: '', tasks: [] }, S.daily || {});
+    const today = SN.todayStr(nowDate);
+    if (S.daily.taskDate !== today || !Array.isArray(S.daily.tasks) || S.daily.tasks.length !== 3) {
+      let seed = 0;
+      for (let i = 0; i < today.length; i++) seed = (seed * 31 + today.charCodeAt(i)) >>> 0;
+      const pool = (SN.DAILY_TASK_ORDER || []).slice();
+      const picked = [];
+      for (let i = 0; i < 3 && pool.length; i++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const k = pool.splice(seed % pool.length, 1)[0];
+        picked.push({ k, prog: 0, claimed: false });
+      }
+      S.daily.taskDate = today;
+      S.daily.tasks = picked;
+    }
+    return S.daily;
+  };
+
+  SN.canClaimLogin = function (S, nowDate) {
+    const dl = SN.ensureDaily(S, nowDate);
+    return dl.lastLogin !== SN.todayStr(nowDate);
+  };
+
+  SN.claimLogin = function (S, emit, nowDate) {
+    const dl = SN.ensureDaily(S, nowDate);
+    const today = SN.todayStr(nowDate);
+    if (dl.lastLogin === today) return { ok: false, error: '今天的来访礼已经领过啦，明天再来哦～' };
+    const idx = dl.loginDays % SN.LOGIN_REWARDS.length;
+    const rw = SN.LOGIN_REWARDS[idx];
+    dl.loginDays += 1;
+    dl.lastLogin = today;
+    if (rw.coins) { S.coins += rw.coins; S.stats.earned = (S.stats.earned || 0) + rw.coins; }
+    if (rw.star) S.stardust += rw.star;
+    if (rw.fert) S.fertStock += rw.fert;
+    if (rw.tickets) S.tickets = (S.tickets || 0) + rw.tickets;
+    if (rw.dish) { S.dishes = S.dishes || {}; S.dishes[rw.dish] = Math.min(99, (S.dishes[rw.dish] || 0) + (rw.qty || 1)); }
+    let furnGot = null;
+    if (rw.furnRandom) {
+      const pool = SN.FURN_ORDER.filter((k) => !SN.FURN[k].gachaOnly);
+      const fk = pool[Math.floor(rnd() * pool.length)];
+      S.furnBag = S.furnBag || {}; S.furnOwned = Array.isArray(S.furnOwned) ? S.furnOwned : [];
+      S.furnBag[fk] = Math.min(99, (S.furnBag[fk] || 0) + 1);
+      if (!S.furnOwned.includes(fk)) S.furnOwned.push(fk);
+      furnGot = SN.FURN[fk];
+    }
+    const res = { ok: true, day: rw.day, totalDays: dl.loginDays, reward: rw, furnGot };
+    if (emit) emit(Object.assign({ type: 'daily_login' }, res));
+    return res;
+  };
+
+  SN.trackDaily = function (S, kind, n, nowDate) {
+    if (!S || !SN.DAILY_TASKS || !SN.DAILY_TASKS[kind]) return;
+    const dl = SN.ensureDaily(S, nowDate);
+    for (const t of dl.tasks) {
+      if (t.k === kind && !t.claimed) {
+        const goal = SN.DAILY_TASKS[kind].goal;
+        t.prog = Math.min(goal, (t.prog || 0) + (n || 1));
+      }
+    }
+  };
+
+  SN.claimDailyTask = function (S, idx, emit, nowDate) {
+    const dl = SN.ensureDaily(S, nowDate);
+    const t = dl.tasks[idx];
+    const def = t && SN.DAILY_TASKS[t.k];
+    if (!t || !def) return { ok: false, error: '找不到该小事' };
+    if (t.claimed) return { ok: false, error: '已经领过啦' };
+    if ((t.prog || 0) < def.goal) return { ok: false, error: `还差 ${def.goal - (t.prog || 0)} 次就完成啦` };
+    t.claimed = true;
+    S.stardust += def.star || 0;
+    S.coins += def.coins || 0;
+    S.stats.earned = (S.stats.earned || 0) + (def.coins || 0);
+    const res = { ok: true, task: t, def, star: def.star || 0, coins: def.coins || 0 };
+    if (emit) emit(Object.assign({ type: 'daily_task' }, res));
+    return res;
+  };
+
+  SN.achProgress = function (S, ach) {
+    const st = (S && S.stats) || {};
+    const sumMap = (m) => Object.values(m || {}).reduce((s, r) => s + (typeof r === 'number' ? r : Object.values(r || {}).reduce((a, b) => a + (b || 0), 0)), 0);
+    switch (ach.metric) {
+      case 'harv': return sumMap(st.harv);
+      case 'fish': return sumMap(st.fish);
+      case 'bugs': return sumMap(st.bugs);
+      case 'exps': return st.exps || 0;
+      case 'furn': return Array.isArray(S.furnOwned) ? S.furnOwned.length : 0;
+      case 'houses': return SN.houses(S).length;
+      case 'figs': return Array.isArray(S.figurines) ? S.figurines.length : 0;
+      case 'earned': return Math.floor(st.earned || 0);
+      default: return 0;
+    }
+  };
+
+  SN.claimAch = function (S, id, emit) {
+    const ach = (SN.ACHIEVEMENTS || []).find((a) => a.id === id);
+    if (!ach) return { ok: false, error: '未知里程碑' };
+    S.achClaimed = Array.isArray(S.achClaimed) ? S.achClaimed : [];
+    if (S.achClaimed.includes(id)) return { ok: false, error: '已经领过啦' };
+    if (SN.achProgress(S, ach) < ach.goal) return { ok: false, error: '还未达成目标哦' };
+    S.achClaimed.push(id);
+    if (ach.star) S.stardust += ach.star;
+    if (ach.tickets) S.tickets = (S.tickets || 0) + ach.tickets;
+    const res = { ok: true, ach };
+    if (emit) emit(Object.assign({ type: 'ach_claim' }, res));
+    return res;
+  };
+
+  SN.dailyBadgeCount = function (S, nowDate) {
+    if (!S) return 0;
+    let n = SN.canClaimLogin(S, nowDate) ? 1 : 0;
+    const dl = SN.ensureDaily(S, nowDate);
+    for (const t of dl.tasks) if (!t.claimed && SN.DAILY_TASKS[t.k] && t.prog >= SN.DAILY_TASKS[t.k].goal) n++;
+    const claimed = Array.isArray(S.achClaimed) ? S.achClaimed : [];
+    for (const a of (SN.ACHIEVEMENTS || [])) if (!claimed.includes(a.id) && SN.achProgress(S, a) >= a.goal) n++;
+    return n;
   };
 
   // ------------------------------------------------------------------ 小电视围观互动
@@ -1261,10 +2027,77 @@
   };
 
   SN.setTvOpen = function (S, open, emit) {
-    S.tv = { open: !!open, x: SN.tvAnchorX(S) };
+    const prev = S.tv || {};
+    S.tv = {
+      open: !!open, x: SN.tvAnchorX(S),
+      playing: false, paused: false, bvid: '', title: '', up: '', time: 0, duration: 0,
+      dmCount: 0, dmLines: [], watchAcc: prev.watchAcc || 0, videoWatchSec: 0,
+      nekoSentBvid: prev.nekoSentBvid || '', lastHypeAt: 0,
+    };
     if (!open) {
       for (const d of S.dangos) if (d.st === 'watch' || d.st === 'go_watch') { d.st = 'idle'; d.think = 0.2; }
     } else if (emit) emit({ type: 'tv_open' });
+  };
+
+  /** 接收小电视 CDP 实时遥测（播放/暂停/切视频/实时飘过弹幕）→ 驱动围观团灵做出真实反应！ */
+  SN.onTvTelemetry = function (S, info, emit) {
+    if (!S.tv || !S.tv.open || !info || typeof info !== 'object') return;
+    if (info.open === false) { SN.setTvOpen(S, false); return; }
+    const tv = S.tv;
+    const wasPlaying = !!tv.playing, wasPaused = !!tv.paused, prevBvid = tv.bvid || '';
+    tv.isVideo = !!info.isVideo;
+    tv.playing = !!info.playing;
+    tv.paused = !!info.paused;
+    tv.bvid = String(info.bvid || '');
+    tv.title = String(info.title || '').slice(0, 48);
+    tv.up = String(info.up || '').slice(0, 20);
+    tv.time = Number.isFinite(+info.time) ? Math.max(0, Math.floor(+info.time)) : 0;
+    tv.duration = Number.isFinite(+info.duration) ? Math.max(0, Math.floor(+info.duration)) : 0;
+    tv.dmCount = Number.isFinite(+info.dmCount) ? Math.max(0, Math.floor(+info.dmCount)) : 0;
+    tv.dmLines = Array.isArray(info.dmLines) ? info.dmLines.map((x) => String(x).slice(0, 22)).filter(Boolean) : [];
+    const watchers = S.dangos.filter((d) => !d.inHouse && (d.st === 'watch' || d.st === 'go_watch'));
+    const pickW = () => watchers.length ? watchers[Math.floor(rnd() * watchers.length)] : null;
+    const quiet = !!(S.settings && S.settings.zen);
+
+    // 1. 切换到新视频
+    if (tv.isVideo && tv.bvid && tv.bvid !== prevBvid) {
+      tv.videoWatchSec = 0;
+      const w = pickW();
+      if (w && !quiet) {
+        const shortT = tv.title ? tv.title.slice(0, 11) + (tv.title.length > 11 ? '…' : '') : '';
+        w.emo = 'excited'; w.emoT = 2.6;
+        w.say = { text: shortT ? `哇来看《${shortT}》！` : (tv.up ? `是 ${tv.up} 的视频呀！` : '新视频开播啦！'), t: 2.6 };
+      }
+      if (emit) emit({ type: 'tv_video', bvid: tv.bvid, title: tv.title, up: tv.up });
+      return;
+    }
+    // 2. 播放 → 暂停
+    if (wasPlaying && tv.paused && tv.isVideo) {
+      const w = pickW();
+      if (w && !quiet) { w.emo = 'surprised'; w.emoT = 2.0; SN.say(w, 'watch_pause'); }
+      return;
+    }
+    // 3. 暂停 → 继续播放
+    if (wasPaused && tv.playing && tv.isVideo) {
+      const w = pickW();
+      if (w && !quiet) { w.emo = 'happy'; w.emoT = 1.8; w.say = { text: '继续播啦，搬好小板凳！', t: 2.0 }; }
+    }
+    // 4. 弹幕高能时刻（同屏弹幕 ≥ 7 条或命中热词，至少间隔 18 秒）
+    const now = Date.now();
+    const hotRe = /高能|233|哈哈|awsl|泪目|太强|可爱|好帅|卧槽|离谱|笑死|神作|绝了/i;
+    const hotLine = tv.dmLines.find((s) => hotRe.test(s));
+    if (tv.playing && (tv.dmCount >= 7 || hotLine) && now - (tv.lastHypeAt || 0) > 18000) {
+      tv.lastHypeAt = now;
+      const w = pickW();
+      if (w && !quiet) {
+        w.emo = 'excited'; w.emoT = 2.4;
+        if (hotLine && rnd() < 0.55) {
+          const clip = hotLine.slice(0, 10);
+          w.say = { text: `弹幕都在刷「${clip}」哈哈！`, t: 2.5 };
+        } else SN.say(w, 'watch_hype');
+      }
+      if (emit) emit({ type: 'tv_hype', dmCount: tv.dmCount, line: hotLine || tv.dmLines[0] || '' });
+    }
   };
 
   SN.gatherWatch = function (S) {
@@ -1345,6 +2178,7 @@
     if (!SN.canPlace(S, it)) return null;
     S.coins -= cost;
     S.items.push(it);
+    if (t === 'decor' || t === 'house') SN.trackDaily(S, 'build', 1);
     return it;
   };
 
@@ -1353,6 +2187,16 @@
     if (i < 0) return false;
     const it = S.items[i];
     S.coins += Math.floor(SN.CATALOG[it.t][it.k].cost * 0.5);
+    if (it.t === 'house') {
+      // 拆除小屋时：屋里家具安全收回家具背包，屋里团灵回到草地
+      const rm = S.rooms && S.rooms[it.id];
+      if (rm && Array.isArray(rm.items)) {
+        S.furnBag = S.furnBag || {};
+        for (const fi of rm.items) S.furnBag[fi.k] = Math.min(99, (S.furnBag[fi.k] || 0) + 1);
+        delete S.rooms[it.id];
+      }
+      for (const d of S.dangos) if (d.inHouse === it.id) { d.inHouse = false; d.rSeat = null; }
+    }
     S.items.splice(i, 1);
     if (S._claims) S._claims.delete(id);
     for (const d of S.dangos) if (d.task && d.task.plotId === id) { d.task = null; d.st = 'idle'; }

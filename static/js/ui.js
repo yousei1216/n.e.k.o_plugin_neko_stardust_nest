@@ -14,7 +14,7 @@
   });
   const $ = (s) => document.querySelector(s);
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n)));
-  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=150" draggable="false" alt="">`;
+  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=160" draggable="false" alt="">`;
   let S;
 
   const TAB_ICONS = {
@@ -531,7 +531,12 @@
       `<div class="btns"><button class="btn sm ${S.coins < cfgG.coins ? 'dim' : ''}" data-act="pull-gear" data-v="coins">🪙${cfgG.coins} 单抽</button>` +
       `<button class="btn sm ${S.stardust < cfgG.star ? 'dim' : ''}" data-act="pull-gear" data-v="star">✦${cfgG.star} 单抽</button>` +
       `<button class="btn sm on ${S.coins < cfgG.coins5 ? 'dim' : ''}" data-act="pull-gear5" data-v="coins">🪙${cfgG.coins5} 五连</button></div></div>`;
+    const catPreview = (SN.SR_CAT_ROLES || []).map((k) => {
+      const r = SN.ROLES[k];
+      return `<span title="${r.name}：${r.desc}" style="display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:999px;background:var(--chip-bg);border:1px solid var(--bd-soft);font-size:10.5px">${ico(`dango_${r.sprite}_idle`, 'ico xs')}${r.name}</span>`;
+    }).join('');
     h += `<div class="gbox ssr"><h3>${cfgD.name} <small>保底 ${gc.pity}/${cfgD.pity}</small></h3><div class="hint">${cfgD.desc}<br>当前团灵 ${S.dangos.length}/${SN.maxDangos(S)} 只；SSR「悠怡猫猫」与新版「皇家麻薯」都是全能小帮手！</div>` +
+      `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px">${catPreview}</div>` +
       `<div class="btns"><button class="btn sm ${S.coins < cfgD.coins ? 'dim' : ''}" data-act="pull-dango" data-v="coins">🪙${cfgD.coins} 单抽</button>` +
       `<button class="btn sm ${S.stardust < cfgD.star ? 'dim' : ''}" data-act="pull-dango" data-v="star">✦${cfgD.star} 单抽</button></div></div>`;
     const tk = S.tickets || 0;
@@ -595,7 +600,7 @@
       const sd = SN.FURN_SETS[sid];
       const ks = SN.FURN_ORDER.filter((k) => SN.FURN[k].set === sid);
       const gotN = ks.filter((k) => furnOwned.includes(k)).length;
-      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=140" title="${SN.FURN[k].name}" alt="">`).join('');
+      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=160" title="${SN.FURN[k].name}" alt="">`).join('');
       h += `<div class="setcard ${gotN === ks.length ? 'full' : ''}">${ico(sd.ico, 'ico l')}<div><span class="sprog">${gotN}/${ks.length}</span></div><div class="nm">${sd.name}</div><div class="srow">${icons}</div></div>`;
     }
     h += '</div>';
@@ -644,6 +649,7 @@
         const n = rec[v] || 0; total++; if (n) got++;
         h += `<div class="var ${n ? '' : 'lock'} v-${v}" title="${SN.VARIANTS[v].name} ×${SN.VARIANTS[v].mult}">${ico(c.ico, 'ico s')}<span>${n ? SN.VARIANTS[v].name + ' ×' + n : '？'}</span></div>`;
       }
+      h += '</div>';
       if (c.diary) h += `<div class="diary ${seen ? '' : 'lock'}">📖 ${seen ? c.diary : '种下并收获一次即可解锁观察日记…'}</div>`;
       h += '</div>';
     }
@@ -657,6 +663,7 @@
         const n = rec[v] || 0; total++; if (n) got++;
         h += `<div class="var ${n ? '' : 'lock'} v-${v}" title="${SN.VARIANTS[v].name} ×${SN.VARIANTS[v].mult}">${ico(c.ico, 'ico s')}<span>${n ? SN.VARIANTS[v].name + ' ×' + n : '？'}</span></div>`;
       }
+      h += '</div>';
       if (c.diary) h += `<div class="diary ${seen ? '' : 'lock'}">📖 ${seen ? c.diary : (c.rarity === 'UR' ? '传说在最温柔的星光池塘里才能遇见它…' : '钓上一次即可解锁捕获日记…')}</div>`;
       h += '</div>';
     }
@@ -668,10 +675,20 @@
     }
     h += '</div>';
     const ownedG = Array.isArray(S.wardrobe) ? S.wardrobe.length : 0;
-    const hasYui = S.dangos.some((d) => d.role === 'yui') || (S.gacha && S.gacha.gotYui);
-    const hasRoyal = S.dangos.some((d) => d.role === 'royal') || (S.gacha && S.gacha.gotRoyal);
+    const catsFound = new Set([...(S.gacha && Array.isArray(S.gacha.catsFound) ? S.gacha.catsFound : []), ...S.dangos.map((d) => d.role)]);
+    const hasYui = catsFound.has('yui') || (S.gacha && S.gacha.gotYui);
+    const hasRoyal = catsFound.has('royal') || (S.gacha && S.gacha.gotRoyal);
+    const spList = SN.SPECIAL_DANGOS || ['calico', 'tabby', 'tuxedo', 'ragdoll', 'yui', 'royal'];
+    const spGot = spList.filter((k) => k === 'yui' ? hasYui : k === 'royal' ? hasRoyal : catsFound.has(k)).length;
+    h += `<h3>🐱 稀有猫猫团灵图鉴（${spGot}/${spList.length}）</h3><div class="cards">`;
+    for (const k of spList) {
+      const r = SN.ROLES[k];
+      const has = k === 'yui' ? hasYui : k === 'royal' ? hasRoyal : catsFound.has(k);
+      h += card(has ? 'on' : 'dim', `${rarTag(r.rarity || 'SR')}${ico(`dango_${r.sprite}_idle`, 'ico dg')}<div class="nm">${r.name}</div><div class="sub">${has ? '已相遇 ✦' : '星愿盲盒解锁'}</div>`, '');
+    }
+    h += '</div>';
     const wMin = Math.floor(((S.stats && S.stats.watchSec) || 0) / 60);
-    return h + `<h3>衣橱与稀有团灵</h3><div class="hint">装扮收集 ${ownedG} / ${SN.GEAR_ORDER.length} · UR 奇迹作物 ${urGot}/${SN.UR_CROP_ORDER.length} · SSR 悠怡猫猫：${hasYui ? '已相遇 ✦' : '尚未相遇'} · SSR 皇家麻薯：${hasRoyal ? '已相遇 ✦' : '尚未相遇'}</div>` +
+    return h + `<h3>衣橱与小窝记录</h3><div class="hint">装扮收集 ${ownedG} / ${SN.GEAR_ORDER.length} · UR 奇迹作物 ${urGot}/${SN.UR_CROP_ORDER.length} · 稀有猫猫团灵 ${spGot}/${spList.length}</div>` +
       `<div class="hint">图鉴进度 ${got} / ${total} · 累计赚取 ${fmt(S.stats.earned)} 金币 · 团灵完成 ${S.stats.tasks || 0} 次工作 · 陪看电视 ${wMin} 分钟 · 流星许愿 ${(S.stats && S.stats.wishes) || 0} 次</div>`;
   }
 
@@ -731,7 +748,7 @@
         <button class="btn warn" data-act="quit">退出小窗</button>
       </div>
       <div class="hint">全局热键 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> 收起 / 展开。<br>关闭小窗不会丢进度，下次打开会按离线时间结算。NEKO 退出时小窗会跟着关。</div>
-      <div class="hint">星屑小窝 v1.5 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
+      <div class="hint">星屑小窝 v1.6 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
   }
 
   /** 把外观设置发给宿主（调窗口大小、位置、透明度） */

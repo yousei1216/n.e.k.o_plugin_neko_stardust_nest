@@ -287,11 +287,13 @@
     const validH = new Set((SN.HYBRIDS || []).map((h) => h.id));
     S.hybridsFound = Array.isArray(raw.hybridsFound) ? Array.from(new Set(raw.hybridsFound.filter((x) => validH.has(x)))) : [];
     const gc = raw.gacha && typeof raw.gacha === 'object' ? raw.gacha : {};
+    const validCats = new Set(SN.SR_CAT_ROLES || ['calico', 'tabby', 'tuxedo', 'ragdoll']);
     S.gacha = {
       pulls: Math.max(0, Math.floor(num(gc.pulls))),
       pity: clamp(Math.floor(num(gc.pity)), 0, SN.GACHA.dango.pity),
       gotYui: !!gc.gotYui,
       gotRoyal: !!gc.gotRoyal,
+      catsFound: Array.isArray(gc.catsFound) ? Array.from(new Set(gc.catsFound.filter((x) => validCats.has(x)))) : [],
       luxPitySsr: clamp(Math.floor(num(gc.luxPitySsr)), 0, (SN.GACHA.figurine && SN.GACHA.figurine.pitySsr) || 15),
       luxPityUr: clamp(Math.floor(num(gc.luxPityUr)), 0, (SN.GACHA.figurine && SN.GACHA.figurine.pityUr) || 36),
     };
@@ -1255,7 +1257,7 @@
   };
   SN.hire = function (S, role) {
     const cost = SN.hireCost(S, role);
-    if (!SN.ROLES[role] || role === 'all' || role === 'yui' || role === 'royal' || S.coins < cost) return null;
+    if (!SN.ROLES[role] || role === 'all' || SN.ROLES[role].rarity || S.coins < cost) return null;
     S.coins -= cost;
     const names = ['团团', '糯糯', '饭团', '汤圆', '年糕', '麻薯', '布丁', '奶盖', '星星', '云朵'];
     const d = SN.makeDango({ id: S.nextId++, role, name: names[(S.dangos.length) % names.length], pers: SN.PERS_ORDER[Math.floor(rnd() * 3)], x: 150 + rnd() * 160, y: S.view.h - 30 });
@@ -1265,7 +1267,9 @@
 
   // ------------------------------------------------------------------ 换装 / 盲盒
   SN.dangoRarity = function (d) {
-    if (d.role === 'yui' || d.role === 'royal') return 'SSR';
+    const r = SN.ROLES[d.role] && SN.ROLES[d.role].rarity;
+    if (r === 'SSR') return 'SSR';
+    if (r === 'SR') return 'SR';
     if (d.coat && d.coat !== 'normal') return 'SR';
     if (d.role !== 'all') return 'R';
     return 'N';
@@ -1367,12 +1371,24 @@
       S.gacha.pity = 0;
       if (role === 'yui') S.gacha.gotYui = true;
       else S.gacha.gotRoyal = true;
-    } else if (roll < 0.42) {
+    } else if (roll < 0.48) {
       rarity = 'SR';
-      const pool = ['all', ...SN.ROLE_ORDER];
+      coat = 'normal';
+      const cats = SN.SR_CAT_ROLES || ['calico', 'tabby', 'tuxedo', 'ragdoll'];
+      const ownedSet = new Set(S.dangos.map((x) => x.role));
+      const fresh = cats.filter((k) => !ownedSet.has(k));
+      const pool = fresh.length ? fresh : cats;
       role = pool[Math.floor(rnd() * pool.length)];
-      coat = rnd() < 0.5 ? 'sakura' : 'starry';
-      name = (coat === 'sakura' ? '樱' : '星') + names[S.dangos.length % names.length].slice(0, 1);
+      const catNames = {
+        calico: ['三花', '奶糖', '花卷'],
+        tabby:  ['橘宝', '蜜柑', '大橘'],
+        tuxedo: ['奥利奥', '奶牛', '黑芝麻'],
+        ragdoll: ['海盐', '蓝莓', '棉花糖'],
+      };
+      const nList = catNames[role] || names;
+      name = nList[S.dangos.filter((x) => x.role === role).length % nList.length];
+      S.gacha.catsFound = Array.isArray(S.gacha.catsFound) ? S.gacha.catsFound : [];
+      if (!S.gacha.catsFound.includes(role)) S.gacha.catsFound.push(role);
     } else {
       rarity = 'R';
       role = SN.ROLE_ORDER[Math.floor(rnd() * SN.ROLE_ORDER.length)];

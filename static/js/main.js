@@ -22,7 +22,10 @@
       UI.toast(`钓到了 ${SN.FISH.koi.name}！+${e.value}`, 'rare');
     } else if (e.type === 'gacha_dango') {
       const d = e.dango, r = e.rarity;
-      UI.toast(r === 'SSR' ? `✦ 传说降临！抽到了 SSR「${d.name}」！` : r === 'SR' ? `✦ 抽到了 SR ${SN.COATS[d.coat].name}${SN.ROLES[d.role].name}「${d.name}」！` : `抽到了 ${SN.ROLES[d.role].name}「${d.name}」`, r === 'R' ? '' : 'rare');
+      const srLabel = (SN.ROLES[d.role] && SN.ROLES[d.role].rarity === 'SR')
+        ? `✦ 抽到了 SR 猫猫团灵「${d.name}」（${SN.ROLES[d.role].name}）！`
+        : `✦ 抽到了 SR ${SN.COATS[d.coat].name}${SN.ROLES[d.role].name}「${d.name}」！`;
+      UI.toast(r === 'SSR' ? `✦ 传说降临！抽到了 SSR「${d.name}」！` : r === 'SR' ? srLabel : `抽到了 ${SN.ROLES[d.role].name}「${d.name}」`, r === 'R' ? '' : 'rare');
     } else if (e.type === 'gacha_gear') {
       UI.toast(e.isNew ? `✦ 解锁装扮「${e.item.name}」！` : `重复「${e.item.name}」，返还 +${e.refundStar} 星屑`, e.item.rarity === 'SR' && e.isNew ? 'rare' : '');
     } else if (e.type === 'gacha_luxury' && e.kind === 'furn' && e.rarity === 'SSR') {

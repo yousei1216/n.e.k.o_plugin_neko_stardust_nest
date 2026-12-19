@@ -31,7 +31,7 @@
       const im = new Image();
       im.onload = () => res();
       im.onerror = () => { console.warn('missing sprite', k); res(); };
-      im.src = `assets/img/${k}.png?v=150`;
+      im.src = `assets/img/${k}.png?v=160`;
       IMGS[k] = im;
     })));
   };
@@ -525,9 +525,9 @@
         if (d.rSt === 'nap' && Math.random() < dt * 0.9) R.roomFx.push({ k: 'zzz', x: d.rx + 12, y: d.ry - 38, vx: 6, vy: -14, ttl: 1.4, t: 0 });
         continue;
       }
-      if (d.coat === 'sakura' && Math.random() < dt * 1.4) {
+      if ((d.coat === 'sakura' || d.role === 'calico' || d.role === 'ragdoll') && Math.random() < dt * (d.coat === 'sakura' ? 1.4 : 0.85)) {
         R.fx.push({ k: 'petal', x: d.x + (Math.random() * 34 - 17), y: d.y - (d.z || 0) - 34 - Math.random() * 10, vx: 10 + Math.random() * 12, vy: 12 + Math.random() * 10, ttl: 1.5, t: 0, r: Math.random() * 6 });
-      } else if ((d.coat === 'starry' || d.role === 'yui' || d.role === 'royal') && Math.random() < dt * (d.role === 'yui' || d.role === 'royal' ? 2.2 : 1.3)) {
+      } else if ((d.coat === 'starry' || d.role === 'yui' || d.role === 'royal' || d.role === 'tuxedo' || d.role === 'tabby') && Math.random() < dt * (d.role === 'yui' || d.role === 'royal' ? 2.2 : 1.0)) {
         R.fx.push({ k: 'spark', x: d.x + (Math.random() * 38 - 19), y: d.y - (d.z || 0) - 10 - Math.random() * 38, vx: 0, vy: -10, ttl: 0.9, t: 0, s: 0.13 + Math.random() * 0.08 });
       } else if (d.buff && Math.random() < dt * 1.5) {
         R.fx.push({ k: 'spark', x: d.x + (Math.random() * 32 - 16), y: d.y - (d.z || 0) - 16 - Math.random() * 28, vx: 0, vy: -14, ttl: 0.8, t: 0, s: 0.14 });
@@ -1233,7 +1233,7 @@
     _tCvs = document.createElement('canvas'); _tCvs.width = OC_W * OC_S; _tCvs.height = OC_H * OC_S; _tCtx = _tCvs.getContext('2d');
   }
   // 职业团灵头顶自带道具高出真实麻薯头顶的偏移（避免帽子浮空或眼罩/衣服整体上移）
-  const ROLE_PROP_TOP = { plain: 0, royal: 0, harvester: 3.0, angler: 3.4, waterer: 5.2, sower: 5.2, fert: 9.0, yui: 0 };
+  const ROLE_PROP_TOP = { plain: 0, royal: 0, calico: 0, tabby: 5.0, tuxedo: 0, ragdoll: 0, harvester: 3.0, angler: 3.4, waterer: 5.2, sower: 5.2, fert: 9.0, yui: 0 };
 
   function composeBody(k, A, d, bx0, by0, bx1, by1, mBy0, mBh, isYui, pose) {
     ensureOff();
@@ -1261,7 +1261,7 @@
         const pts = [[-0.26, 0.25], [0.24, 0.28], [-0.18, 0.68], [0.22, 0.72], [0.02, 0.82]];
         for (const [fx, fy] of pts) { tc.beginPath(); tc.arc(OC_OX + cx + bw * fx, OC_OY + by0 + bh * fy, 1.3, 0, 6.3); tc.fill(); }
       }
-      oc.globalCompositeOperation = 'multiply'; oc.globalAlpha = 0.88;
+      oc.globalCompositeOperation = 'multiply'; oc.globalAlpha = 0.48;
       oc.drawImage(_tCvs, 0, 0, OC_W, OC_H);
       oc.globalCompositeOperation = 'source-over'; oc.globalAlpha = 1;
     }
@@ -1305,6 +1305,7 @@
     const im = IMGS[k];
     if (!im) { R.ctx = prevCtx; return; }
     const role = SN.ROLES[d.role], isYui = role && role.sprite === 'yui', isRoyal = role && role.sprite === 'royal';
+    const isCatMochi = !!(role && (role.rarity === 'SR' || role.sprite === 'royal'));
     const pose = k.replace(/^dango_[a-z]+_/, '');
     const b = A.b || [-A.w * 0.44, -A.h * 0.9, A.w * 0.44, 0];
     const bx0 = b[0], by0 = b[1], bx1 = b[2], by1 = b[3];
@@ -1327,9 +1328,9 @@
       else { const s = Math.min(0.14, Math.abs(d.vz) / 4500); sy = 1 + s; sx = 1 - s * 0.6; }
     } else if (d.st === 'dazed') { rot = Math.sin(d.age * 9) * 0.1; sy = 0.95; sx = 1.04; }
     else if (d.st === 'walk' || d.st === 'wander' || d.st === 'go_home' || d.st === 'go_watch') {
-      const hop = isRoyal ? Math.abs(Math.sin(d.age * 10)) * 7 : Math.abs(Math.sin(d.age * 9)) * 3;
+      const hop = isCatMochi ? Math.abs(Math.sin(d.age * 10)) * 6.5 : Math.abs(Math.sin(d.age * 9)) * 3;
       bob = -hop;
-      if (isRoyal) { sy = 1 + (hop > 3 ? 0.08 : -0.07); sx = 1 / sy; }
+      if (isCatMochi) { sy = 1 + (hop > 3 ? 0.07 : -0.06); sx = 1 / sy; }
       rot = Math.sin(d.age * 9) * 0.05 * d.dir;
     } else if (d.st === 'watch') {
       bob = -Math.abs(Math.sin(d.age * 3.8)) * 2.2;

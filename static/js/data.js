@@ -141,8 +141,14 @@
     angler:    { name: '钓手团',   desc: '蹲在池塘边钓鱼',            skills: ['fish'],    speed: 1.5, sprite: 'angler',    cost: 800 },
     yui:       { name: '悠怡猫猫', desc: '传说全能小猫，种田钓鱼飞快', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.75, sprite: 'yui', cost: 0, rarity: 'SSR' },
     royal:     { name: '皇家麻薯', desc: '官方新版皇冠团子，蹦蹦跳跳全能小帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.65, sprite: 'royal', cost: 0, rarity: 'SSR' },
+    calico:    { name: '三花麻薯', desc: '暖橘可可三花小福猫，格纹大蝴蝶结全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'calico', cost: 0, rarity: 'SR' },
+    tabby:     { name: '蜜糖橘猫', desc: '头顶小橘子叶的圆润胖橘，勤快软萌全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'tabby', cost: 0, rarity: 'SR' },
+    tuxedo:    { name: '奶牛小黑', desc: '丝绒奶牛黑猫配金色月牙，又酷又萌全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'tuxedo', cost: 0, rarity: 'SR' },
+    ragdoll:   { name: '海盐布偶', desc: '蓝双海盐布偶仙女团，樱粉蕾丝蝶结全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.58, sprite: 'ragdoll', cost: 0, rarity: 'SR' },
   };
   SN.ROLE_ORDER = ['waterer', 'sower', 'fert', 'harvester', 'angler'];
+  SN.SR_CAT_ROLES = ['calico', 'tabby', 'tuxedo', 'ragdoll'];
+  SN.SPECIAL_DANGOS = ['calico', 'tabby', 'tuxedo', 'ragdoll', 'yui', 'royal'];
 
   // 5 套可切换 UI 主题
   SN.THEMES = {
@@ -262,7 +268,7 @@
 
   SN.GACHA = {
     gear:     { name: '装扮盲盒',     coins: 180, star: 2, coins5: 850, star5: 9, desc: '随机开出 31 件头饰/眼罩/翅膀/6 大主题套装（重复返 1 星屑 + 40 金币）' },
-    dango:    { name: '星愿盲盒',     coins: 600, star: 5, pity: 10, maxDangos: 16, desc: '概率出 SR 樱花/星屑团灵，10 抽保底 SSR「悠怡猫猫」或「皇家麻薯」' },
+    dango:    { name: '星愿盲盒',     coins: 600, star: 5, pity: 10, maxDangos: 16, desc: '39% 概率出 4 只独立手绘 SR 猫猫品种团灵（三花/橘猫/奶牛/布偶，优先不重复！），10 抽保底 SSR「悠怡猫猫」或「皇家麻薯」' },
     figurine: { name: '星光奢华宝匣', coins: 600, star: 4, coins10: 5400, star10: 36, pitySsr: 15, pityUr: 36, desc: '普通出暖心料理与主题家具，十连必出 SR+！15 抽保底 SSR 华丽限定家具，36 抽必出终极 UR 猫娘手办！' },
   };
 

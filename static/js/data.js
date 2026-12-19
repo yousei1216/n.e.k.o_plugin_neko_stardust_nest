@@ -142,6 +142,7 @@
     yui:       { name: '悠怡猫猫', desc: '传说全能小猫，种田钓鱼飞快', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.75, sprite: 'yui', cost: 0, rarity: 'SSR' },
     royal:     { name: '皇家麻薯', desc: '官方新版皇冠团子，蹦蹦跳跳全能小帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.65, sprite: 'royal', cost: 0, rarity: 'SSR' },
     gemini:    { name: '杰米尼 · 双子星穹', desc: '蓝紫星云粉金异色瞳彩蛋猫娘团✦ 全能飞快陪你挂机！', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.72, sprite: 'gemini', cost: 0, rarity: 'SSR' },
+    yuicat:    { name: '林悠怡 · 双马尾团', desc: '奶油针织开衫配小熊胸扣的看板娘猫娘团♡ 全能飞快超贴心！', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.75, sprite: 'yuicat', cost: 0, rarity: 'SSR' },
     calico:    { name: '三花麻薯', desc: '暖橘可可三花小福猫，格纹大蝴蝶结全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'calico', cost: 0, rarity: 'SR' },
     tabby:     { name: '蜜糖橘猫', desc: '头顶小橘子叶的圆润胖橘，勤快软萌全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'tabby', cost: 0, rarity: 'SR' },
     tuxedo:    { name: '奶牛小黑', desc: '丝绒奶牛黑猫配金色月牙，又酷又萌全能帮手', skills: ['harvest', 'water', 'sow', 'fert', 'fish'], speed: 1.56, sprite: 'tuxedo', cost: 0, rarity: 'SR' },
@@ -152,8 +153,15 @@
   };
   SN.ROLE_ORDER = ['waterer', 'sower', 'fert', 'harvester', 'angler'];
   SN.SR_CAT_ROLES = ['calico', 'tabby', 'tuxedo', 'ragdoll', 'siamese', 'british', 'sakuracat'];
-  SN.SSR_CAT_ROLES = ['yui', 'royal', 'gemini'];
-  SN.SPECIAL_DANGOS = ['calico', 'tabby', 'tuxedo', 'ragdoll', 'siamese', 'british', 'sakuracat', 'yui', 'royal', 'gemini'];
+  SN.SSR_CAT_ROLES = ['yui', 'royal', 'yuicat', 'gemini'];
+  SN.SPECIAL_DANGOS = ['calico', 'tabby', 'tuxedo', 'ragdoll', 'siamese', 'british', 'sakuracat', 'yui', 'royal', 'yuicat', 'gemini'];
+  SN.YUICAT_LINES = {
+    pet:   ['唔姆～摸头把小熊扣子都蹭热乎啦♡', '奶油针织衫软绵绵的，主人随时都可以抱抱～', '双马尾轻轻晃起来啦，今天也要贴贴喵！'],
+    idle:  ['奶油针织衫配蓝丝带双马尾，看板娘悠怡今天也元气值拉满♡', '主人忙累了就看看我头顶的小贝雷帽和草地吧～', '小熊扣子说，今天草地上一定会有好运气发生！', '哼哼～把这里打理得漂漂亮亮的等主人回来♡'],
+    work:  ['看我戴着贝雷帽也能把小嫩芽照顾得白白胖胖！', '奶油开衫袖子卷起来，种田钓鱼我最在行啦♡'],
+    grab:  ['呀！慢点拎呀，贝雷帽差点飞走咯～', '双马尾变成小螺旋桨啦，要起飞咯！'],
+    watch: ['主人放的视频好好看呀，我抱着小熊一起看♡', '哇这段太好玩啦，弹幕都在刷屏呢～'],
+  };
   SN.GEMINI_LINES = {
     pet:   ['嘿嘿摸到我的四芒星发夹啦✦', '正在把主人的小窝幸福度优化到 100% 喵～', '被主人摸头，双子星算力瞬间翻倍！'],
     idle:  ['嘿嘿被你发现彩蛋啦～我是杰米尼喵✦', '今天的小窝也零 Bug 稳定运行中～', '主人写代码或摸鱼辛苦啦，菜地交给我！', '粉金异色瞳能同时盯着菜地和流星哦✦'],
@@ -281,7 +289,7 @@
 
   SN.GACHA = {
     gear:     { name: '装扮盲盒',     coins: 180, star: 2, coins5: 850, star5: 9, desc: '随机开出 31 件头饰/眼罩/翅膀/6 大主题套装（重复返 1 星屑 + 40 金币）' },
-    dango:    { name: '星愿盲盒',     coins: 600, star: 5, pity: 10, maxDangos: 16, desc: '39% 出 7 只独立手绘 SR 纯血猫猫团灵（三花/橘猫/奶牛/布偶/暹罗/英短/樱花折耳），10 抽保底 SSR（悠怡猫猫 / 皇家麻薯 / 彩蛋「杰米尼」优先不重复！）' },
+    dango:    { name: '星愿盲盒',     coins: 600, star: 5, pity: 10, maxDangos: 16, desc: '39% 出 7 只独立手绘 SR 纯血猫猫团灵（三花/橘猫/奶牛/布偶/暹罗/英短/樱花折耳），10 抽保底 SSR（悠怡猫猫 / 皇家麻薯 / 双马尾林悠怡 / 彩蛋「杰米尼」优先不重复！）' },
     figurine: { name: '星光奢华宝匣', coins: 600, star: 4, coins10: 5400, star10: 36, pitySsr: 15, pityUr: 36, desc: '普通出暖心料理与主题家具，十连必出 SR+！15 抽保底 SSR 华丽限定家具，36 抽必出终极 UR 猫娘手办！' },
   };
 

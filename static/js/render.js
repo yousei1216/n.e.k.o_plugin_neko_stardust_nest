@@ -31,7 +31,7 @@
       const im = new Image();
       im.onload = () => res();
       im.onerror = () => { console.warn('missing sprite', k); res(); };
-      im.src = `assets/img/${k}.png?v=170`;
+      im.src = `assets/img/${k}.png?v=180`;
       IMGS[k] = im;
     })));
   };
@@ -527,7 +527,7 @@
       }
       if ((d.coat === 'sakura' || d.role === 'calico' || d.role === 'ragdoll' || d.role === 'sakuracat') && Math.random() < dt * (d.coat === 'sakura' ? 1.4 : 0.85)) {
         R.fx.push({ k: 'petal', x: d.x + (Math.random() * 34 - 17), y: d.y - (d.z || 0) - 34 - Math.random() * 10, vx: 10 + Math.random() * 12, vy: 12 + Math.random() * 10, ttl: 1.5, t: 0, r: Math.random() * 6 });
-      } else if ((d.coat === 'starry' || d.role === 'yui' || d.role === 'royal' || d.role === 'gemini' || d.role === 'tuxedo' || d.role === 'tabby' || d.role === 'siamese' || d.role === 'british') && Math.random() < dt * (d.role === 'yui' || d.role === 'royal' || d.role === 'gemini' ? 2.2 : 0.9)) {
+      } else if ((d.coat === 'starry' || d.role === 'yui' || d.role === 'royal' || d.role === 'yuicat' || d.role === 'gemini' || d.role === 'tuxedo' || d.role === 'tabby' || d.role === 'siamese' || d.role === 'british') && Math.random() < dt * (d.role === 'yui' || d.role === 'royal' || d.role === 'yuicat' || d.role === 'gemini' ? 2.2 : 0.9)) {
         R.fx.push({ k: 'spark', x: d.x + (Math.random() * 38 - 19), y: d.y - (d.z || 0) - 10 - Math.random() * 38, vx: 0, vy: -10, ttl: 0.9, t: 0, s: 0.13 + Math.random() * 0.08 });
       } else if (d.buff && Math.random() < dt * 1.5) {
         R.fx.push({ k: 'spark', x: d.x + (Math.random() * 32 - 16), y: d.y - (d.z || 0) - 16 - Math.random() * 28, vx: 0, vy: -14, ttl: 0.8, t: 0, s: 0.14 });
@@ -1233,7 +1233,7 @@
     _tCvs = document.createElement('canvas'); _tCvs.width = OC_W * OC_S; _tCvs.height = OC_H * OC_S; _tCtx = _tCvs.getContext('2d');
   }
   // 职业团灵头顶自带道具高出真实麻薯头顶的偏移（避免帽子浮空或眼罩/衣服整体上移）
-  const ROLE_PROP_TOP = { plain: 0, royal: 0, gemini: 3.5, calico: 0, tabby: 5.0, tuxedo: 0, ragdoll: 0, siamese: 0, british: 0, sakuracat: 0, harvester: 3.0, angler: 3.4, waterer: 5.2, sower: 5.2, fert: 9.0, yui: 0 };
+  const ROLE_PROP_TOP = { plain: 0, royal: 0, yuicat: 3.0, gemini: 3.5, calico: 0, tabby: 5.0, tuxedo: 0, ragdoll: 0, siamese: 0, british: 0, sakuracat: 0, harvester: 3.0, angler: 3.4, waterer: 5.2, sower: 5.2, fert: 9.0, yui: 0 };
 
   function composeBody(k, A, d, bx0, by0, bx1, by1, mBy0, mBh, isYui, pose) {
     ensureOff();
@@ -1304,8 +1304,8 @@
     const k = indoor ? dangoRoomKey(d) : dangoKey(d), A = G.ATLAS[k] || { w: 50, h: 44, ax: 25, ay: 44 };
     const im = IMGS[k];
     if (!im) { R.ctx = prevCtx; return; }
-    const role = SN.ROLES[d.role], isYui = role && role.sprite === 'yui', isRoyal = role && (role.sprite === 'royal' || role.sprite === 'gemini');
-    const isCatMochi = !!(role && (role.rarity === 'SR' || role.sprite === 'royal' || role.sprite === 'gemini'));
+    const role = SN.ROLES[d.role], isYui = role && role.sprite === 'yui', isRoyal = role && (role.sprite === 'royal' || role.sprite === 'yuicat' || role.sprite === 'gemini');
+    const isCatMochi = !!(role && (role.rarity === 'SR' || role.sprite === 'royal' || role.sprite === 'yuicat' || role.sprite === 'gemini'));
     const pose = k.replace(/^dango_[a-z]+_/, '');
     const b = A.b || [-A.w * 0.44, -A.h * 0.9, A.w * 0.44, 0];
     const bx0 = b[0], by0 = b[1], bx1 = b[2], by1 = b[3];

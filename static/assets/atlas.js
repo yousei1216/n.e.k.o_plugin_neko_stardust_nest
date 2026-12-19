@@ -2560,5 +2560,35 @@ window.ATLAS = {
   "h": 76.0,
   "ax": 15.78,
   "ay": 76.0
+ },
+ "room_bg_blue": {
+  "w": 340,
+  "h": 208,
+  "ax": 0,
+  "ay": 0
+ },
+ "room_bg_pink": {
+  "w": 420,
+  "h": 234,
+  "ax": 0,
+  "ay": 0
+ },
+ "room_bg_mushroom": {
+  "w": 440,
+  "h": 240,
+  "ax": 0,
+  "ay": 0
+ },
+ "room_bg_sakura": {
+  "w": 460,
+  "h": 246,
+  "ax": 0,
+  "ay": 0
+ },
+ "room_bg_night": {
+  "w": 500,
+  "h": 260,
+  "ax": 0,
+  "ay": 0
  }
 };

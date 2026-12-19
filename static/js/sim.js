@@ -126,13 +126,13 @@
       } : { loginDays: 0, lastLogin: '', taskDate: '', tasks: [] },
       achClaimed: Array.isArray(S.achClaimed) ? S.achClaimed.slice() : [],
       gacha: S.gacha ? Object.assign({}, S.gacha) : { pulls: 0, pity: 0, gotYui: false, luxPitySsr: 0, luxPityUr: 0 },
-      room: S.room ? { nextId: S.room.nextId, items: S.room.items.map((f) => ({ id: f.id, k: f.k, x: Math.round(f.x), y: Math.round(f.y) })) } : SN.defaultRoom(),
+      room: S.room ? { nextId: S.room.nextId, items: S.room.items.map((f) => Object.assign({ id: f.id, k: f.k, x: Math.round(f.x), y: Math.round(f.y) }, f.off ? { off: true } : {})) } : SN.defaultRoom(),
       rooms: (() => {
         const out = {};
         if (S.rooms && typeof S.rooms === 'object') {
           for (const [hid, rm] of Object.entries(S.rooms)) {
             if (!rm || !Array.isArray(rm.items)) continue;
-            out[hid] = { nextId: rm.nextId || 10, items: rm.items.map((f) => ({ id: f.id, k: f.k, x: Math.round(f.x), y: Math.round(f.y) })) };
+            out[hid] = { nextId: rm.nextId || 10, items: rm.items.map((f) => Object.assign({ id: f.id, k: f.k, x: Math.round(f.x), y: Math.round(f.y) }, f.off ? { off: true } : {})) };
           }
         }
         return out;
@@ -258,7 +258,7 @@
         let fid = Math.floor(num(f.id, 0)); if (fid <= 0 || rSeen.has(fid)) fid = rNext++;
         rSeen.add(fid);
         ownedFSet.add(f.k);
-        const it = { id: fid, k: f.k, x: num(f.x, 160), y: num(f.y, 160) };
+        const it = Object.assign({ id: fid, k: f.k, x: num(f.x, 160), y: num(f.y, 160) }, f.off ? { off: true } : {});
         SN.clampRoomItem(it, spec);
         rItems.push(it);
       }
@@ -987,6 +987,16 @@
     if (!env.headless) {
       tickBugs(S, dt, curEnv);
       tickDangoChats(S, dt);
+      if (S.rooms) {
+        for (const rm of Object.values(S.rooms)) {
+          if (!rm || !Array.isArray(rm.items)) continue;
+          for (const fi of rm.items) {
+            if (fi._hopT > 0) fi._hopT = Math.max(0, fi._hopT - dt);
+            if (fi._shakeT > 0) fi._shakeT = Math.max(0, fi._shakeT - dt);
+            if (fi._say && (fi._say.t -= dt) <= 0) fi._say = null;
+          }
+        }
+      }
     }
     // 一起看 B 站真实陪伴奖励：小电视真正在播放视频时，每满 3 分钟送爆米花星屑！
     if (!env.headless && S.tv && S.tv.open && S.tv.playing) {
@@ -1420,24 +1430,126 @@
   };
 
   const DECOR_POKE = {
-    windchime:       ['叮铃铃～风吹过猫耳风铃真好听♪', '叮当～清脆的风铃声带来好运！'],
-    carousel:        ['♪ 星河旋转木马亮起梦幻彩灯！', '叮咚～像在童话游乐园里转圈圈♪'],
-    ferris_wheel:    ['✨ 梦幻摩天轮缓缓闪烁星光～', '从摩天轮顶端能看见整片星海！'],
-    golden_cat:      ['招财猫摇摇小爪：财运滚滚来喵～', '金光闪闪！今天也会大丰收！'],
-    fountain_cat:    ['哗啦啦～喷泉溅起亮晶晶的水花～', '清凉的星水池，团灵们最爱围观！'],
-    bamboo_fountain: ['咚——清脆的竹筒敲石声好治愈～', '咕嘟咕嘟…和风庭院好安静呀'],
-    windmill:        ['呼呼～小风车迎着微风转起来啦！', '微风吹过麦田和花圃～'],
+    windchime:       { sfx: 'chime',  lines: ['叮铃铃～风吹过猫耳风铃真好听♪', '叮当～清脆的风铃声带来好运！'] },
+    carousel:        { sfx: 'piano',  lines: ['♪ 星河旋转木马亮起梦幻彩灯！', '叮咚～像在童话游乐园里转圈圈♪'] },
+    ferris_wheel:    { sfx: 'chime',  lines: ['✨ 梦幻摩天轮缓缓闪烁星光～', '从摩天轮顶端能看见整片星海！'] },
+    golden_cat:      { sfx: 'jingle', lines: ['招财猫摇摇小爪：财运滚滚来喵～', '金光闪闪！今天也会大丰收！'] },
+    fountain_cat:    { sfx: 'splash', lines: ['哗啦啦～喷泉溅起亮晶晶的水花～', '清凉的星水池，团灵们最爱围观！'] },
+    bamboo_fountain: { sfx: 'clock',  lines: ['咚——清脆的竹筒敲石声好治愈～', '咕嘟咕嘟…和风庭院好安静呀'] },
+    windmill:        { sfx: 'soft',   lines: ['呼呼～小风车迎着微风转起来啦！', '微风吹过麦田和花圃～'] },
+    campfire:        { sfx: 'toggle', lines: ['🔥 添了根小柴火，顺便烤颗棉花糖～', '噼啪噼啪…暖橘火光好舒服！'] },
+    telescope:       { sfx: 'chime',  lines: ['🔭 透过望远镜发现了猫耳星座！', '✨ 星星今天眨眼睛眨得格外亮～'] },
+    mailbox:         { sfx: 'soft',   lines: ['💌 信箱里塞着团灵画给主人的涂鸦～', '📬 收到一封来自星海云岛的明信片！'] },
+    well:            { sfx: 'splash', lines: ['🪙 往石井投进一颗星愿币，泛起涟漪～', '叮咚…井水映出了亮晶晶的天空！'] },
+    scarecrow:       { sfx: 'soft',   lines: ['🌾 猫耳稻草人晃了晃草帽：一切平安！', '鸟儿都被这顶可爱草帽逗笑啦～'] },
+    lantern:         { sfx: 'toggle', lines: ['🏮 星灯轻轻晃了晃，暖光更亮啦～', '✨ 小星灯正守护着主人的农庄！'] },
+    stone_lantern:   { sfx: 'toggle', lines: ['🏮 苔藓石灯笼透出温柔的暖光～', '和风庭院里弥漫着宁静气息…'] },
+    moon_gate:       { sfx: 'chime',  lines: ['🌙 穿过弯月星门，洒下满天碎星！', '✨ 弯月魔力轻轻共鸣起来啦～'] },
+    crystal_tree:    { sfx: 'chime',  lines: ['💎 星晶树梢发出风铃般的微响♪', '晶莹星叶在微风里闪烁极光～'] },
+    swing_bench:     { sfx: 'soft',   lines: ['🌸 花藤秋千轻轻荡了起来～', '坐在这里吹吹微风好惬意呀！'] },
+    gazebo:          { sfx: 'soft',   lines: ['🍰 奶油凉亭摆好下午茶，随时欢迎！', '微风带着茶香穿过花藤凉亭～'] },
+    dessert_cart:    { sfx: 'heart',  lines: ['🧁 甜品推车今天供应新鲜草莓蛋糕！', '叮当～甜品车香气飘了半个草地！'] },
+    picnic_blanket:  { sfx: 'soft',   lines: ['🧺 草莓野餐垫铺得平平整整啦～', '好适合和团灵们一起晒太阳！'] },
   };
   SN.isInteractiveDecor = (it) => !!(it && it.t === 'decor' && DECOR_POKE[it.k]);
 
   SN.pokeDecor = function (S, it, emit) {
     if (!SN.isInteractiveDecor(it)) return null;
-    const lines = DECOR_POKE[it.k];
-    const text = lines[Math.floor(rnd() * lines.length)];
+    const cfg = DECOR_POKE[it.k];
+    const text = cfg.lines[Math.floor(rnd() * cfg.lines.length)];
     it._hopT = 0.6;
     it._say = { text, t: 2.6 };
-    if (emit) emit({ type: 'poke_decor', item: it, text });
+    if (emit) emit({ type: 'poke_decor', item: it, text, sfx: cfg.sfx || 'chime' });
     return text;
+  };
+
+  /** 点击小屋室内家具互动：开关暖灯、弹奏星光钢琴、摇水晶雪球、报时猫钟、添壁炉柴火、拍松软床与茶点互动！ */
+  const LAMP_KEYS = new Set(['lamp_star', 'mush_lamp', 'zen_lamp', 'candy_lamp']);
+  SN.pokeRoomFurn = function (S, it, houseId, emit) {
+    if (!it || !SN.FURN[it.k]) return null;
+    const f = SN.FURN[it.k];
+    const { hid } = SN.getRoom(S, houseId);
+    const k = it.k;
+    let text = '', sfx = 'soft', fxKind = 'spark', moodAdd = 0;
+    it._hopT = 0.55;
+
+    if (LAMP_KEYS.has(k)) {
+      it.off = !it.off;
+      sfx = 'toggle';
+      fxKind = it.off ? 'dust' : 'spark';
+      text = it.off ? `🌙 关掉了${f.name}，换个静谧氛围～` : `💡 点亮${f.name}，屋里暖融融啦！`;
+    } else if (k === 'star_piano') {
+      sfx = 'piano'; fxKind = 'note'; moodAdd = 4;
+      const songs = ['♪ 弹了一段《星屑摇篮曲》～', '♫ 叮咚～琴键流淌出温柔星光！', '♪ 团灵们跟着钢琴声轻轻晃脑袋～'];
+      text = songs[Math.floor(rnd() * songs.length)];
+    } else if (k === 'xmas_tree') {
+      sfx = 'jingle'; fxKind = 'spark'; moodAdd = 3;
+      text = '🎄 铃儿响叮当～圣诞树亮起七彩星灯！';
+    } else if (k === 'xmas_fireplace') {
+      sfx = 'toggle'; fxKind = 'ember'; moodAdd = 3;
+      text = '🔥 添了把松木柴火，壁炉噼啪作响暖呼呼！';
+    } else if (k === 'xmas_globe') {
+      it._shakeT = 0.85; sfx = 'chime'; fxKind = 'snow';
+      text = '❄️ 摇一摇水晶雪球，飘起迷你暴风雪～';
+    } else if (k === 'xmas_snowman') {
+      it._shakeT = 0.65; sfx = 'soft'; fxKind = 'snow';
+      text = '⛄ 别戳我圆圆的鼻尖呀，会害羞化掉的～';
+    } else if (k === 'star_fountain') {
+      sfx = 'splash'; fxKind = 'drop'; moodAdd = 4;
+      text = '💧 月光喷泉溅起闪亮星水，全屋神清气爽！';
+    } else if (k === 'zen_bonsai') {
+      it._shakeT = 0.65; sfx = 'chime'; fxKind = 'petal'; moodAdd = 2;
+      text = '🌸 轻摇樱花古盆景，洒下一场粉色樱花雨～';
+    } else if (k === 'zen_table') {
+      sfx = 'soft'; fxKind = 'heart'; moodAdd = 3;
+      text = '🍊 钻进暖暖被炉剥颗甜橘子，太幸福啦～';
+    } else if (k === 'clock_cat') {
+      sfx = 'clock'; fxKind = 'note';
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
+      text = `🕰️ 喵呜报时：现在是 ${hh}:${mm}，主人辛苦啦～`;
+    } else if (k === 'bookshelf' || k === 'mush_shelf') {
+      sfx = 'soft'; fxKind = 'spark';
+      const books = [
+        '📖 翻开《团灵种田日记》：今天萝卜格外甜！',
+        '📖 《星海图鉴秘录》：流星出现时快点它许愿！',
+        '📖 《猫娘茶话会》：草莓配奶油永远第一名～',
+      ];
+      text = books[Math.floor(rnd() * books.length)];
+    } else if (k === 'star_vanity') {
+      sfx = 'chime'; fxKind = 'spark'; moodAdd = 2;
+      text = '✨ 贝壳魔镜说：今天的主人和团灵世界第一可爱！';
+    } else if (k === 'plant_cat') {
+      sfx = 'splash'; fxKind = 'drop';
+      text = '🌿 给猫耳小盆栽喷了点水雾，叶子绿油油的～';
+    } else if (k === 'candy_fridge' || k === 'candy_table' || k === 'teatable' || k === 'mush_table' || k === 'zen_tea') {
+      sfx = 'pet'; fxKind = 'heart'; moodAdd = 2;
+      const treats = {
+        candy_fridge: '🧁 偷偷数了数冷柜里的纸杯蛋糕，全都完好！',
+        candy_table:  '🍰 切下一块草莓奶油蛋糕，香气扑鼻～',
+        teatable:     '☕ 倒好一杯暖呼呼的猫爪拉花奶茶！',
+        mush_table:   '🍄 森林蘑菇茶桌上摆满了坚果小饼干～',
+        zen_tea:      '🍵 现刷一碗翠绿樱花抹茶，好清香呀～',
+      };
+      text = treats[k];
+    } else if (f.isBed || f.seats > 0) {
+      sfx = 'soft'; fxKind = 'heart';
+      text = f.isBed ? `☁️ 拍松${f.name}的小枕头，躺着更香甜啦～` : `🛋️ 揉了揉${f.name}，软乎乎超有弹性！`;
+    } else {
+      sfx = 'soft'; fxKind = 'spark';
+      text = `✨ 擦拭了一下${f.name}，亮晶晶的好温馨～`;
+    }
+
+    it._say = { text, t: 2.6 };
+    if (moodAdd > 0) {
+      for (const d of SN.inHouseDangos(S, hid)) {
+        d.mood = Math.min(100, (d.mood ?? 85) + moodAdd);
+        d.emo = 'happy'; d.emoT = 2.0;
+      }
+    }
+    const res = { type: 'poke_room_furn', item: it, furn: f, text, sfx, fxKind, houseId: hid };
+    if (emit) emit(res);
+    return res;
   };
 
   function tickDangoChats(S, dt) {

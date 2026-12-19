@@ -112,15 +112,29 @@
   @keyframes pop { from { transform: scale(.82); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: .95; } 50% { transform: scale(1.22) rotate(12deg); opacity: .65; } }
   @keyframes jelly { 0% { transform: scale(1); } 40% { transform: scale(.92, 1.06); } 75% { transform: scale(1.03, .97); } 100% { transform: scale(1); } }
+  @keyframes sheen { 0% { transform: translateX(-140%) skewX(-22deg); } 45%, 100% { transform: translateX(240%) skewX(-22deg); } }
+  @keyframes panelIn { from { opacity: 0; transform: scale(var(--s)) translateX(10px); } to { opacity: 1; transform: scale(var(--s)); } }
+  @keyframes roomIn { from { opacity: 0; transform: translate(-50%, -48%) scale(calc(var(--rs, var(--s)) * 0.92)); } to { opacity: 1; transform: translate(-50%, -50%) scale(var(--rs, var(--s))); } }
+  @keyframes deltaUp { 0% { opacity: 0; transform: translateY(4px) scale(.85); } 18% { opacity: 1; transform: translateY(-2px) scale(1.06); } 100% { opacity: 0; transform: translateY(-22px) scale(.96); } }
+  @keyframes hudPulse { 0% { transform: scale(1); } 45% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
-  /* ================= 左上 HUD 糖果胶囊 + 小屋快捷圆珠（致敬图 5） ================= */
+  /* ================= 左上 HUD 糖果胶囊 + 小屋快捷圆珠 ================= */
   #hud-wrap { position: absolute; left: 12px; top: 10px; transform: scale(var(--s)); transform-origin: top left;
               display: flex; align-items: center; gap: 8px; pointer-events: none; z-index: 4; }
   #hud { position: relative; display: flex; gap: 13px; align-items: center; padding: 5px 16px;
          background: var(--hud-bg); border: 2px solid var(--bd); border-radius: 999px; font-size: 13.5px;
-         box-shadow: 0 3px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.65); pointer-events: none; }
+         box-shadow: 0 3px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.75); pointer-events: none;
+         transition: transform .22s cubic-bezier(.34,1.56,.64,1); }
+  #hud.bump { animation: hudPulse .34s cubic-bezier(.34,1.56,.64,1); }
+  #hud::before { content: ""; position: absolute; left: 14px; right: 14px; top: 2px; height: 42%; border-radius: 999px;
+                 background: linear-gradient(180deg, rgba(255,255,255,0.48), rgba(255,255,255,0)); pointer-events: none; }
   #hud::after { content: "✦"; position: absolute; right: -4px; top: -7px; font-size: 13px; color: var(--star);
                 text-shadow: 0 0 6px rgba(255,255,255,0.8); animation: twinkle 3.2s ease-in-out infinite; }
+  #hud-deltas { position: absolute; left: 18px; top: 34px; display: flex; gap: 6px; pointer-events: none; z-index: 9; }
+  .hdelta { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px;
+            background: var(--welcome-bg); border: 1.6px solid var(--accent-bd); color: var(--txt);
+            box-shadow: 0 2px 0 var(--shadow); animation: deltaUp 1.25s ease-out forwards; white-space: nowrap; }
+  .hdelta.star { background: var(--rare-bg); color: #a82280; }
   #hud span { display: inline-flex; align-items: center; }
   #hud b { font-weight: 800; }
   #hud-room, #hud-tv, #hud-exp, #hud-daily, #hud-env, #hud-zen { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 2px solid var(--bd);
@@ -212,8 +226,9 @@
   #panel { position: absolute; right: calc(64px * var(--s)); top: calc(6px * var(--s));
            height: calc((100% - 12px * var(--s)) / var(--s)); transform: scale(var(--s)); transform-origin: top right;
            width: 318px; overflow-y: auto; padding: 10px 12px 14px;
-           background: var(--panel-bg); border: 2.2px solid var(--bd); border-radius: 20px;
-           box-shadow: 0 5px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.55); z-index: 4; }
+           background: var(--panel-bg); border: 2.2px solid var(--bd); border-radius: 22px;
+           box-shadow: 0 5px 0 var(--shadow), 0 10px 22px var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.65); z-index: 4;
+           animation: panelIn .22s cubic-bezier(.34,1.56,.64,1); }
   #panel::-webkit-scrollbar { width: 6px; }
   #panel::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 999px; }
 
@@ -222,12 +237,14 @@
   .hint { font-size: 11px; color: var(--sub); margin: 4px 0 7px; line-height: 1.55; }
 
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-  .card { background: var(--card-bg); border: 1.8px solid var(--bd-soft); border-radius: 14px; padding: 7px 4px 6px;
+  .card { position: relative; overflow: hidden; background: var(--card-bg); border: 1.8px solid var(--bd-soft); border-radius: 15px; padding: 7px 4px 6px;
           text-align: center; cursor: pointer; color: var(--txt);
-          box-shadow: 0 2.5px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.45);
-          transition: transform .18s cubic-bezier(.34,1.56,.64,1), border-color .15s, background .15s; }
-  .card:hover { background: var(--card-hi); border-color: var(--bd); transform: translateY(-2px); }
-  .card:active { transform: scale(.95); }
+          box-shadow: 0 2.5px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.55);
+          transition: transform .18s cubic-bezier(.34,1.56,.64,1), border-color .15s, background .15s, box-shadow .18s; }
+  .card .ico { transition: transform .22s cubic-bezier(.34,1.56,.64,1); }
+  .card:hover { background: var(--card-hi); border-color: var(--bd); transform: translateY(-2.5px); box-shadow: 0 4.5px 0 var(--shadow), 0 6px 12px var(--shadow); }
+  .card:hover .ico { transform: scale(1.1) rotate(-3deg); }
+  .card:active { transform: scale(.94); box-shadow: 0 1px 0 var(--shadow); }
   .card.on { background: var(--accent-bg); color: var(--accent-txt); border-color: var(--accent-bd); }
   .card.on .sub { color: var(--accent-txt); opacity: .9; }
   .card.dim { opacity: .52; }
@@ -295,18 +312,24 @@
   .slot.on { border-style: solid; border-color: var(--bd); background: var(--card-hi); }
   .slot small { font-size: 10px; color: var(--sub); } .slot .emp { color: var(--sub); opacity: .6; font-weight: 700; }
 
-  .gbox { background: var(--card-bg); border: 2px solid var(--bd); border-radius: 16px; padding: 9px 11px; margin-bottom: 8px;
+  .gbox { position: relative; overflow: hidden; background: var(--card-bg); border: 2px solid var(--bd); border-radius: 16px; padding: 9px 11px; margin-bottom: 8px;
           box-shadow: 0 3px 0 var(--shadow); }
   .gbox.ssr { background: var(--ssr-bg); border-color: var(--accent-bd); }
+  .gbox.ssr::after, .pullbox.r-SSR::after, .pullbox.r-UR::after, .setcard.full::after {
+    content: ""; position: absolute; inset: 0; width: 42%; pointer-events: none;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.42), rgba(255,255,255,0));
+    animation: sheen 3.8s ease-in-out infinite;
+  }
   .gbox h3 { margin: 0 0 4px; } .gbox h3 small { float: right; font-weight: 700; color: var(--sub); }
-  .pullbox { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 2px solid var(--accent-bd);
+  .pullbox { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 2px solid var(--accent-bd);
              border-radius: 16px; background: var(--card-bg); margin-bottom: 8px; animation: pop .28s cubic-bezier(.34,1.56,.64,1); }
   .pullbox.r-SR { background: var(--neko-bg); } .pullbox.r-SSR { background: var(--rare-bg); }
-  .pullbox.r-UR { background: linear-gradient(90deg,#ffdff8,#fff5c4,#d8f4ff,#ebe0ff); border-color: #d962b6; }
+  .pullbox.r-UR { background: linear-gradient(90deg,#ffdff8,#fff5c4,#d8f4ff,#ebe0ff); border-color: #d962b6; box-shadow: 0 0 12px rgba(217,98,182,0.32); }
   .pullbox > div { flex: 1; min-width: 0; } .pullbox .sub { font-size: 11px; color: var(--sub); }
   .setgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 8px; }
-  .setcard { background: var(--card-bg); border: 1.8px solid var(--bd-soft); border-radius: 15px; padding: 8px; text-align: center;
-             box-shadow: 0 2.5px 0 var(--shadow); }
+  .setcard { position: relative; overflow: hidden; background: var(--card-bg); border: 1.8px solid var(--bd-soft); border-radius: 15px; padding: 8px; text-align: center;
+             box-shadow: 0 2.5px 0 var(--shadow); transition: transform .18s cubic-bezier(.34,1.56,.64,1), border-color .15s; }
+  .setcard:hover { transform: translateY(-2px); border-color: var(--bd); }
   .setcard.full { border-color: var(--accent-bd); background: var(--ssr-bg); }
   .setcard .sprog { display: inline-block; margin: 2px 0 3px; padding: 1px 9px; border-radius: 999px; background: var(--hud-bg);
                     border: 1.3px solid var(--bd-soft); font-size: 10.5px; font-weight: 800; }
@@ -361,17 +384,22 @@
   /* ================= 小屋室内绘本风弹窗 ================= */
   #room-modal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--rs, var(--s)));
                 width: 608px; height: 258px; background: var(--panel-bg); border: 2.4px solid var(--bd); border-radius: 22px;
-                box-shadow: 0 6px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.55);
-                display: flex; flex-direction: column; overflow: hidden; z-index: 10; color: var(--txt); }
-  #room-hd { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--hd-bg);
+                box-shadow: 0 7px 0 var(--shadow), 0 14px 30px var(--shadow), inset 0 1.5px 0 rgba(255,255,255,0.65);
+                display: flex; flex-direction: column; overflow: hidden; z-index: 10; color: var(--txt);
+                animation: roomIn .22s cubic-bezier(.34,1.56,.64,1); }
+  #room-hd { position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--hd-bg);
              border-bottom: 2px solid var(--bd-soft); flex-shrink: 0; }
   #room-hd b { font-size: 13.5px; }
   #room-hd .rstat { font-size: 11px; color: var(--sub); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #room-close-btn { width: 24px; height: 24px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center;
                     justify-content: center; background: var(--accent-bg); color: var(--accent-txt); border-color: var(--accent-bd); }
   #room-body { display: flex; flex: 1; min-height: 0; }
-  #room-stage { width: 346px; padding: 5px 0 5px 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  #room-cv { width: 340px; height: 208px; border: 2px solid var(--bd); border-radius: 14px; display: block; background: #edf7ff; }
+  #room-stage { position: relative; width: 346px; padding: 5px 0 5px 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #room-cv { width: 340px; height: 208px; border: 2.2px solid var(--bd); border-radius: 15px; display: block; background: #edf7ff;
+             box-shadow: 0 3px 0 var(--shadow), inset 0 0 0 1px rgba(255,255,255,0.4); }
+  #room-tip { position: absolute; left: 14px; bottom: 11px; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800;
+              background: rgba(255,255,255,0.78); color: #3a4a6b; border: 1.2px solid rgba(98,172,230,0.55); pointer-events: none;
+              backdrop-filter: blur(4px); }
   #room-side { flex: 1; min-width: 0; border-left: 2px solid var(--bd-soft); background: var(--panel-bg); display: flex; flex-direction: column; }
   #room-tabs { padding: 6px 7px 0; flex-shrink: 0; }
   #room-pane { flex: 1; overflow-y: auto; padding: 5px 7px 8px; }
@@ -380,7 +408,9 @@
   .pchip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px; background: var(--chip-bg);
            border: 1.5px solid var(--bd-soft); border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--txt); }
   .rcard { background: var(--card-bg); border: 1.8px solid var(--bd-soft); border-radius: 14px; padding: 6px 7px; margin-bottom: 6px;
-           display: flex; gap: 6px; align-items: center; box-shadow: 0 2px 0 var(--shadow); }
+           display: flex; gap: 6px; align-items: center; box-shadow: 0 2px 0 var(--shadow);
+           transition: transform .16s cubic-bezier(.34,1.56,.64,1), border-color .15s; }
+  .rcard:hover { border-color: var(--bd); transform: translateY(-1px); }
   .rcard .ri { flex: 1; min-width: 0; } .rcard .nm { font-weight: 800; font-size: 12px; } .rcard .sub { font-size: 10.5px; color: var(--sub); }
   .rcard .rbtns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 </style>
@@ -389,6 +419,7 @@
 <canvas id="c"></canvas>
 <div id="hud-wrap">
   <div id="hud" class="solid"></div>
+  <div id="hud-deltas"></div>
   <button id="hud-room" class="solid" title="进小屋看看 / 做料理">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>
     <span class="rbadge" id="hud-room-n" hidden>0</span>
@@ -448,7 +479,7 @@
   </div>
   <div id="room-houses" hidden></div>
   <div id="room-body">
-    <div id="room-stage"><canvas id="room-cv" width="340" height="208"></canvas></div>
+    <div id="room-stage"><canvas id="room-cv" width="340" height="208"></canvas><span id="room-tip">👆 点家具 / 团灵可互动</span></div>
     <div id="room-side">
       <div id="room-tabs"></div>
       <div id="room-pane"></div>
@@ -458,14 +489,14 @@
 <div id="panel" class="solid" hidden></div>
 <div id="tabs"></div>
 
-<script src="assets/atlas.js?v=120"></script>
-<script src="js/data.js?v=120"></script>
-<script src="js/sfx.js?v=120"></script>
-<script src="js/sim.js?v=120"></script>
-<script src="js/render.js?v=120"></script>
-<script src="js/ui.js?v=120"></script>
-<script src="js/bridge.js?v=120"></script>
-<script src="js/neko.js?v=120"></script>
-<script src="js/main.js?v=120"></script>
+<script src="assets/atlas.js?v=130"></script>
+<script src="js/data.js?v=130"></script>
+<script src="js/sfx.js?v=130"></script>
+<script src="js/sim.js?v=130"></script>
+<script src="js/render.js?v=130"></script>
+<script src="js/ui.js?v=130"></script>
+<script src="js/bridge.js?v=130"></script>
+<script src="js/neko.js?v=130"></script>
+<script src="js/main.js?v=130"></script>
 </body>
 </html>

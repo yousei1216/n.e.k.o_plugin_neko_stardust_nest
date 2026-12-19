@@ -12,7 +12,7 @@
   });
   const $ = (s) => document.querySelector(s);
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.floor(n)));
-  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=120" draggable="false" alt="">`;
+  const ico = (k, cls) => `<img class="${cls || 'ico'}" src="assets/img/${k}.png?v=130" draggable="false" alt="">`;
   let S;
 
   const TAB_ICONS = {
@@ -186,8 +186,28 @@
   };
 
   // ------------------------------------------------------------ HUD
+  UI.spawnHudDelta = function (text, isStar) {
+    const box = $('#hud-deltas');
+    if (!box) return;
+    const el = document.createElement('span');
+    el.className = 'hdelta' + (isStar ? ' star' : '');
+    el.textContent = text;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 1280);
+    while (box.children.length > 4) box.firstChild.remove();
+    const h = $('#hud');
+    if (h) { h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump'); }
+  };
+
   UI.updateHud = function () {
     const h = $('#hud');
+    const cNow = Math.floor(S.coins || 0), sNow = Math.floor(S.stardust || 0);
+    if (UI._hudInit) {
+      const dc = cNow - (UI._lastCoins || 0), ds = sNow - (UI._lastStar || 0);
+      if (dc > 0 && Date.now() - (UI._lastDeltaAt || 0) > 220) { UI.spawnHudDelta(`+${fmt(dc)} 🪙`, false); UI._lastDeltaAt = Date.now(); }
+      if (ds > 0) UI.spawnHudDelta(`+${fmt(ds)} ✦`, true);
+    } else UI._hudInit = true;
+    UI._lastCoins = cNow; UI._lastStar = sNow;
     const html = `<span>${ico('icon_coin', 'ico s')}<b>${fmt(S.coins)}</b></span>` +
       `<span>${ico('icon_stardust', 'ico s')}<b>${fmt(S.stardust)}</b></span>` +
       `<span>${ico('icon_fert', 'ico s')}<b>${S.fertStock}</b></span>`;
@@ -518,7 +538,7 @@
       const sd = SN.FURN_SETS[sid];
       const ks = SN.FURN_ORDER.filter((k) => SN.FURN[k].set === sid);
       const gotN = ks.filter((k) => furnOwned.includes(k)).length;
-      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=120" title="${SN.FURN[k].name}" alt="">`).join('');
+      const icons = ks.map((k) => `<img class="ico s ${furnOwned.includes(k) ? '' : 'lock'}" src="assets/img/${SN.FURN[k].ico}.png?v=130" title="${SN.FURN[k].name}" alt="">`).join('');
       h += `<div class="setcard ${gotN === ks.length ? 'full' : ''}">${ico(sd.ico, 'ico l')}<div><span class="sprog">${gotN}/${ks.length}</span></div><div class="nm">${sd.name}</div><div class="srow">${icons}</div></div>`;
     }
     h += '</div>';
@@ -641,7 +661,7 @@
         <button class="btn warn" data-act="quit">退出小窗</button>
       </div>
       <div class="hint">全局热键 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> 收起 / 展开。<br>关闭小窗不会丢进度，下次打开会按离线时间结算。NEKO 退出时小窗会跟着关。</div>
-      <div class="hint">星屑小窝 v1.2 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
+      <div class="hint">星屑小窝 v1.3 · 离线上限 ${SN.OFFLINE_CAP / 3600} 小时</div>`;
   }
 
   /** 把外观设置发给宿主（调窗口大小、位置、透明度） */
@@ -1176,7 +1196,8 @@
   }
   function hitRoomFurn(x, y) {
     const { room } = SN.getRoom(S, UI.roomHouseId);
-    const items = (room && room.items) ? room.items.slice().sort((a, b) => b.y - a.y) : [];
+    const isFl = (it) => (SN.FURN[it.k] && SN.FURN[it.k].layer === 'floor') ? 1 : 0;
+    const items = (room && room.items) ? room.items.slice().sort((a, b) => (isFl(a) - isFl(b)) || (b.y - a.y)) : [];
     for (const it of items) { const r = R.furnRect(it); if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return it; }
     return null;
   }
@@ -1217,7 +1238,12 @@
         UI.roomDirty = true; return;
       }
       const d = hitRoomDango(pt.x, pt.y);
-      if (d) { SN.pet(S, d, emit); UI.roomDirty = true; SN.markDirty && SN.markDirty(); }
+      if (d) { SN.pet(S, d, emit); UI.roomDirty = true; SN.markDirty && SN.markDirty(); return; }
+      const f = hitRoomFurn(pt.x, pt.y);
+      if (f && SN.pokeRoomFurn) {
+        SN.pokeRoomFurn(S, f, UI.roomHouseId, emit);
+        UI.roomDirty = true; SN.markDirty && SN.markDirty();
+      }
     });
     rcv.addEventListener('pointermove', (e) => {
       const pt = roomCoords(e);
@@ -1225,7 +1251,7 @@
         SN.roomMove(S, UI.roomDrag.id, Math.round((pt.x - UI.roomDrag.ox) / 4) * 4, Math.round((pt.y - UI.roomDrag.oy) / 4) * 4, UI.roomHouseId);
         SN.markDirty && SN.markDirty(); rcv.style.cursor = 'grabbing'; return;
       }
-      rcv.style.cursor = UI.roomEdit ? (hitRoomFurn(pt.x, pt.y) ? 'grab' : 'default') : (hitRoomDango(pt.x, pt.y) ? 'pointer' : 'default');
+      rcv.style.cursor = UI.roomEdit ? (hitRoomFurn(pt.x, pt.y) ? 'grab' : 'default') : ((hitRoomDango(pt.x, pt.y) || hitRoomFurn(pt.x, pt.y)) ? 'pointer' : 'default');
     });
     const endRoomDrag = () => { UI.roomDrag = null; };
     rcv.addEventListener('pointerup', endRoomDrag);
@@ -1325,6 +1351,8 @@
     const eb = $('#room-edit-btn');
     eb.textContent = UI.roomEdit ? '✓ 完成摆放' : '✎ 摆家具';
     eb.classList.toggle('on', UI.roomEdit);
+    const rtip = $('#room-tip');
+    if (rtip) rtip.textContent = UI.roomEdit ? '✎ 拖动摆位 · 右键收回背包' : '👆 点家具 / 团灵可互动';
     const rt = UI.roomTab || 'inside';
     $('#room-tabs').innerHTML = `<div class="seg wide">${[['inside', '屋里'], ['kitchen', '厨房'], ['furn', '家具']].map(([k, n]) => `<button class="${rt === k ? 'on' : ''}" data-rtab="${k}">${n}</button>`).join('')}</div>`;
     let h = '';

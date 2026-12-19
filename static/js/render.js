@@ -29,7 +29,7 @@
       const im = new Image();
       im.onload = () => res();
       im.onerror = () => { console.warn('missing sprite', k); res(); };
-      im.src = `assets/img/${k}.png?v=120`;
+      im.src = `assets/img/${k}.png?v=130`;
       IMGS[k] = im;
     })));
   };
@@ -357,6 +357,24 @@
       list.push({ k: 'text', x: bx, y: by - 54, vy: -22, ttl: 1.7, t: 0, text: `活力×${e.dish.speedMul}`, icon: e.dish.ico, bg: '#fff4d6' });
     } else if (e.type === 'room_place' && e.item) {
       for (let i = 0; i < 8; i++) R.roomFx.push({ k: 'spark', x: e.item.x + (Math.random() * 44 - 22), y: e.item.y - 16 - Math.random() * 26, vx: Math.random() * 30 - 15, vy: -20 - Math.random() * 20, ttl: 0.9, t: 0, s: 0.18 });
+    } else if (e.type === 'poke_room_furn' && e.item) {
+      const ix = e.item.x, iy = e.item.y - 26, fk = e.fxKind || 'spark';
+      if (fk === 'note') {
+        const syms = ['♪', '♫', '♬'];
+        for (let i = 0; i < 5; i++) R.roomFx.push({ k: 'note', sym: syms[i % 3], x: ix + (Math.random() * 44 - 22), y: iy - 8 - Math.random() * 16, vx: (Math.random() - 0.5) * 26, vy: -24 - Math.random() * 18, ttl: 1.35 + Math.random() * 0.3, t: 0 });
+      } else if (fk === 'ember') {
+        for (let i = 0; i < 12; i++) R.roomFx.push({ k: 'ember', x: ix + (Math.random() * 32 - 16), y: iy + 4, vx: (Math.random() - 0.5) * 34, vy: -28 - Math.random() * 36, ttl: 0.9 + Math.random() * 0.4, t: 0, s: 2.2 + Math.random() * 2 });
+      } else if (fk === 'snow') {
+        for (let i = 0; i < 14; i++) R.roomFx.push({ k: 'snowpuff', x: ix + (Math.random() * 42 - 21), y: iy - 12 + (Math.random() * 22 - 11), vx: (Math.random() - 0.5) * 42, vy: -18 - Math.random() * 26, ttl: 1.15 + Math.random() * 0.35, t: 0, s: 2.3 + Math.random() * 1.8 });
+      } else if (fk === 'petal') {
+        for (let i = 0; i < 12; i++) R.roomFx.push({ k: 'petal', x: ix + (Math.random() * 54 - 27), y: iy - 22 + (Math.random() * 24 - 12), vx: (Math.random() - 0.5) * 36, vy: 8 + Math.random() * 18, ttl: 1.4 + Math.random() * 0.4, t: 0, r: Math.random() * 6 });
+      } else if (fk === 'drop') {
+        for (let i = 0; i < 10; i++) R.roomFx.push({ k: 'drop', x: ix + (Math.random() * 32 - 16), y: iy - 6, vx: (Math.random() - 0.5) * 56, vy: -85 - Math.random() * 50, ttl: 0.75 + Math.random() * 0.25, t: 0 });
+      } else if (fk === 'heart') {
+        for (let i = 0; i < 6; i++) R.roomFx.push({ k: 'heart', x: ix + (Math.random() * 38 - 19), y: iy - 8, vx: (Math.random() - 0.5) * 20, vy: -26 - Math.random() * 18, ttl: 1.15 + Math.random() * 0.3, t: 0 });
+      } else {
+        for (let i = 0; i < 9; i++) R.roomFx.push({ k: 'spark', x: ix + (Math.random() * 48 - 24), y: iy - 10 + (Math.random() * 26 - 13), vx: (Math.random() - 0.5) * 36, vy: -24 - Math.random() * 22, ttl: 1.0, t: 0, s: 0.18 + Math.random() * 0.1 });
+      }
     } else if (e.type === 'equip' && e.dango) {
       const d = e.dango;
       for (let i = 0; i < 8; i++) fx.push({ k: 'spark', x: d.x + (Math.random() * 48 - 24), y: d.y - 12 - Math.random() * 44, vx: Math.random() * 40 - 20, vy: -25 - Math.random() * 25, ttl: 0.9, t: 0, s: 0.18 + Math.random() * 0.14 });
@@ -701,7 +719,7 @@
     for (const it of plots) drawIndicators(it, t);
 
     // 统一绘制防重叠团灵/手办气泡（高优先在前，碰撞自动上移，同屏最多 3 条）
-    drawBubbles(ctx, R._bubbles);
+    drawBubbles(ctx, R._bubbles, WW - SN.TAB_W);
     R._bubbles = null;
 
     // 建造：选中框 / 占地
@@ -832,7 +850,7 @@
     ctx.restore();
   }
 
-  function drawBubbles(ctx, list) {
+  function drawBubbles(ctx, list, maxW) {
     if (!list || !list.length) return;
     list.sort((a, b) => (b.prio - a.prio) || (b.t - a.t));
     const shown = list.slice(0, 3);
@@ -841,15 +859,16 @@
     ctx.font = 'bold 12px "Microsoft YaHei UI","Microsoft YaHei",sans-serif';
     for (const b of shown) {
       const w = ctx.measureText(b.text).width + 18, h = 23;
+      const bx = maxW ? Math.max(w / 2 + 6, Math.min(maxW - w / 2 - 6, b.x)) : b.x;
       let y = b.y;
       for (let tries = 0; tries < 3; tries++) {
-        const hit = placed.find((p) => Math.abs(b.x - p.x) < (w + p.w) * 0.5 + 6 && Math.abs(y - p.y) < h + 4);
+        const hit = placed.find((p) => Math.abs(bx - p.x) < (w + p.w) * 0.5 + 6 && Math.abs(y - p.y) < h + 4);
         if (!hit) break;
         y -= (h + 5);
       }
       y = Math.max(16, y);
-      placed.push({ x: b.x, y, w });
-      pill(b.text, b.x, y, { size: 12, alpha: b.alpha, bg: b.bg });
+      placed.push({ x: bx, y, w });
+      pill(b.text, bx, y, { size: 12, alpha: b.alpha, bg: b.bg });
     }
     ctx.restore();
   }
@@ -1209,152 +1228,66 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const skin = house ? house.k : 'blue';
 
-    // 1. 墙壁（随房屋档次升级壁纸、踢脚线与空间格局！）
-    ctx.fillStyle = spec.wall; ctx.fillRect(0, 0, W, FL);
-    ctx.fillStyle = spec.stripe;
-    for (let x = 0; x < W; x += 22) ctx.fillRect(x, 0, 10, FL);
-    // 墙裙 + 踢脚线
-    ctx.fillStyle = spec.trim; ctx.fillRect(0, FL - 22, W, 22);
-    ctx.fillStyle = skin === 'night' ? '#5864a3' : skin === 'pink' ? '#ebb6c8' : skin === 'sakura' ? '#d4a987' : skin === 'mushroom' ? '#c2a67a' : '#d9b995';
-    ctx.fillRect(0, FL - 24, W, 3);
-    ctx.fillStyle = skin === 'night' ? '#48528a' : skin === 'pink' ? '#d99bb1' : skin === 'sakura' ? '#b88b68' : skin === 'mushroom' ? '#a6875c' : '#c8a178';
-    ctx.fillRect(0, FL - 2, W, 3);
-
-    // 窗户：冰蓝单窗 / 草莓双窗+彩旗 / 森菇林间双圆拱窗 / 樱花和风障子窗 / 星夜双观星拱窗+星星串灯！
-    const wins = skin === 'blue'
-      ? [{ x: 128, y: 16, w: 84, h: 54 }]
-      : skin === 'pink'
-        ? [{ x: 74, y: 18, w: 88, h: 56 }, { x: W - 162, y: 18, w: 88, h: 56 }]
-        : skin === 'mushroom'
-          ? [{ x: 76, y: 18, w: 86, h: 58 }, { x: W - 162, y: 18, w: 86, h: 58 }]
-          : skin === 'sakura'
-            ? [{ x: 64, y: 18, w: 124, h: 60 }, { x: W - 188, y: 18, w: 124, h: 60 }]
-            : [{ x: 84, y: 16, w: 96, h: 62 }, { x: W - 180, y: 16, w: 96, h: 62 }];
-    for (let wi = 0; wi < wins.length; wi++) {
-      const wn = wins[wi], rad = (skin === 'night' || skin === 'mushroom') ? 24 : skin === 'sakura' ? 6 : 12;
+    // 1. 墙壁与地板：优先使用精美手绘室内场景图，缺失时无缝回退矢量绘本底
+    const bgIm = IMGS[`room_bg_${skin}`];
+    if (bgIm && bgIm.complete && bgIm.naturalWidth > 0) {
+      ctx.drawImage(bgIm, 0, 0, W, H);
+      // 叠加细腻动态光尘 / 飘樱 / 星芒，让手绘小屋仿佛在呼吸！
       ctx.save();
-      rr(ctx, wn.x, wn.y, wn.w, wn.h, rad);
-      ctx.fillStyle = spec.winBg; ctx.fill();
-      ctx.clip();
       if (skin === 'night') {
-        ctx.fillStyle = '#fff3a8';
-        for (let k = 0; k < 6; k++) {
-          const sx = wn.x + 14 + ((k * 29 + wi * 17) % (wn.w - 26));
-          const sy = wn.y + 12 + ((k * 19 + wi * 11) % (wn.h - 22));
-          const a = 0.45 + 0.55 * Math.abs(Math.sin(t * 2.2 + k + wi));
-          ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(sx, sy, k % 2 ? 2.1 : 1.4, 0, 6.3); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-        if (wi === 0) {
-          ctx.fillStyle = '#ffe999'; ctx.beginPath(); ctx.arc(wn.x + 28, wn.y + 24, 9, 0, 6.3); ctx.fill();
-          ctx.fillStyle = spec.winBg; ctx.beginPath(); ctx.arc(wn.x + 32, wn.y + 21, 8, 0, 6.3); ctx.fill();
+        for (let k = 0; k < 10; k++) {
+          const sx = 32 + ((k * 73) % (W - 64));
+          const sy = 14 + ((k * 29) % Math.max(24, FL - 24));
+          const a = 0.25 + 0.55 * Math.abs(Math.sin(t * 2.4 + k * 1.3));
+          ctx.fillStyle = `rgba(255, 244, 186, ${a})`;
+          ctx.beginPath(); ctx.arc(sx, sy, k % 2 ? 1.8 : 1.2, 0, 6.3); ctx.fill();
         }
       } else if (skin === 'sakura') {
-        // 和风窗外飘樱花瓣！
-        for (let k = 0; k < 6; k++) {
-          const px = wn.x + ((t * 14 + k * 23 + wi * 31) % (wn.w + 14)) - 7;
-          const py = wn.y + ((t * 10 + k * 15) % (wn.h + 8)) - 4;
-          ctx.fillStyle = '#ffa6cb'; ctx.beginPath(); ctx.ellipse(px, py, 3.6, 2, 0.5, 0, 6.3); ctx.fill();
+        for (let k = 0; k < 7; k++) {
+          const px = ((t * 16 + k * 71) % (W + 24)) - 12;
+          const py = 18 + ((t * 9 + k * 33) % (H - 36));
+          ctx.save(); ctx.translate(px, py); ctx.rotate(t * 1.4 + k);
+          ctx.fillStyle = 'rgba(255, 184, 214, 0.72)';
+          ctx.beginPath(); ctx.ellipse(0, 0, 3.6, 1.9, 0, 0, 6.3); ctx.fill();
+          ctx.restore();
         }
-      } else if (skin === 'mushroom') {
-        // 林间光斑与嫩绿枝叶
-        ctx.fillStyle = 'rgba(255,252,212,0.5)';
-        ctx.beginPath(); ctx.arc(wn.x + 24, wn.y + 18, 16, 0, 6.3); ctx.fill();
-        ctx.fillStyle = '#7fc276';
-        ctx.beginPath(); ctx.arc(wn.x + 14, wn.y + wn.h - 6, 14, 0, 6.3); ctx.arc(wn.x + wn.w - 14, wn.y + wn.h - 4, 15, 0, 6.3); ctx.fill();
       } else {
-        const cx = wn.x + ((t * 6 + wi * 42) % (wn.w + 36)) - 18;
-        ctx.fillStyle = 'rgba(255,255,255,0.88)';
-        ctx.beginPath(); ctx.arc(cx, wn.y + 22, 9, 0, 6.3); ctx.arc(cx + 9, wn.y + 20, 11, 0, 6.3); ctx.arc(cx + 18, wn.y + 23, 8, 0, 6.3); ctx.fill();
+        for (let k = 0; k < 8; k++) {
+          const dx = 36 + ((k * 67 + t * 7) % (W - 72));
+          const dy = 24 + ((k * 37) % (H - 48)) + Math.sin(t * 1.6 + k) * 5;
+          const a = 0.22 + 0.32 * Math.abs(Math.sin(t * 1.8 + k * 1.7));
+          ctx.fillStyle = `rgba(255, 250, 224, ${a})`;
+          ctx.beginPath(); ctx.arc(dx, dy, 1.7, 0, 6.3); ctx.fill();
+        }
       }
       ctx.restore();
-      ctx.strokeStyle = skin === 'night' ? '#8c96d6' : skin === 'sakura' ? '#9c6e4b' : skin === 'mushroom' ? '#8c6844' : NAVY; ctx.lineWidth = 2.4;
-      rr(ctx, wn.x, wn.y, wn.w, wn.h, rad); ctx.stroke();
-      ctx.beginPath();
-      if (skin === 'sakura') {
-        // 和风细格障子窗棂
-        for (let gx = 1; gx <= 3; gx++) { ctx.moveTo(wn.x + (wn.w * gx) / 4, wn.y); ctx.lineTo(wn.x + (wn.w * gx) / 4, wn.y + wn.h); }
-        ctx.moveTo(wn.x, wn.y + wn.h / 2); ctx.lineTo(wn.x + wn.w, wn.y + wn.h / 2);
-      } else {
-        ctx.moveTo(wn.x + wn.w / 2, wn.y); ctx.lineTo(wn.x + wn.w / 2, wn.y + wn.h);
-        ctx.moveTo(wn.x, wn.y + wn.h / 2); ctx.lineTo(wn.x + wn.w, wn.y + wn.h / 2);
-      }
-      ctx.stroke();
-    }
-    // 顶部特色装饰：草莓彩旗 / 森菇叶藤小灯 / 樱花和风纸灯笼 / 星夜星星串灯
-    if (skin === 'pink') {
-      const cols = ['#ff9cc4', '#ffe299', '#a6e0ff', '#ffc4a3'];
-      ctx.save();
-      ctx.strokeStyle = '#d98ca8'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(16, 6); ctx.quadraticCurveTo(W / 2, 22, W - 16, 6); ctx.stroke();
-      for (let i = 0; i < 11; i++) {
-        const p = (i + 0.5) / 11;
-        const gx = 16 + (W - 32) * p, gy = 6 + Math.sin(p * Math.PI) * 8;
-        ctx.fillStyle = cols[i % cols.length];
-        ctx.beginPath(); ctx.moveTo(gx - 6, gy); ctx.lineTo(gx + 6, gy); ctx.lineTo(gx, gy + 10); ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    } else if (skin === 'mushroom') {
-      ctx.save();
-      ctx.strokeStyle = '#6da364'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(14, 8); ctx.quadraticCurveTo(W / 2, 24, W - 14, 8); ctx.stroke();
-      for (let i = 0; i < 10; i++) {
-        const p = (i + 0.5) / 10;
-        const gx = 14 + (W - 28) * p, gy = 8 + Math.sin(p * Math.PI) * 8;
-        ctx.fillStyle = i % 2 ? '#ffe499' : '#ff8a7a';
-        ctx.beginPath(); ctx.arc(gx, gy + 4, 3.6, 0, 6.3); ctx.fill();
-      }
-      ctx.restore();
-    } else if (skin === 'sakura') {
-      ctx.save();
-      ctx.strokeStyle = '#b57c5e'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(16, 8); ctx.quadraticCurveTo(W / 2, 20, W - 16, 8); ctx.stroke();
-      for (let i = 0; i < 7; i++) {
-        const p = (i + 0.5) / 7;
-        const gx = 16 + (W - 32) * p, gy = 8 + Math.sin(p * Math.PI) * 6;
-        ctx.fillStyle = i % 2 ? '#ffbad2' : '#fff0c4'; ctx.strokeStyle = '#9c6e4b'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.ellipse(gx, gy + 6, 5.5, 6.5, 0, 0, 6.3); ctx.fill(); ctx.stroke();
-      }
-      ctx.restore();
-    } else if (skin === 'night') {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,232,165,0.45)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(12, 8); ctx.quadraticCurveTo(W / 2, 24, W - 12, 8); ctx.stroke();
-      for (let i = 0; i < 13; i++) {
-        const p = (i + 0.5) / 13;
-        const gx = 12 + (W - 24) * p, gy = 8 + Math.sin(p * Math.PI) * 8;
-        const glow = 0.55 + 0.45 * Math.sin(t * 3 + i);
-        ctx.fillStyle = `rgba(255, 240, 168, ${glow})`;
-        ctx.beginPath(); ctx.arc(gx, gy + 3, 3.2, 0, 6.3); ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // 暖木 / 榻榻米 / 梦幻地板
-    const fl = ctx.createLinearGradient(0, FL, 0, H);
-    fl.addColorStop(0, spec.fl0); fl.addColorStop(1, spec.fl1);
-    ctx.fillStyle = fl; ctx.fillRect(0, FL, W, H - FL);
-    if (skin === 'sakura') {
-      // 和风榻榻米草席格纹
-      ctx.strokeStyle = 'rgba(92, 118, 66, 0.34)'; ctx.lineWidth = 2;
-      for (let y = FL + 42; y < H; y += 42) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-      for (let x = 92; x < W; x += 92) { ctx.beginPath(); ctx.moveTo(x, FL); ctx.lineTo(x, H); ctx.stroke(); }
     } else {
-      ctx.strokeStyle = skin === 'night' ? 'rgba(205,212,255,0.12)' : 'rgba(155,108,65,0.22)'; ctx.lineWidth = 1;
-      for (let y = FL + 16; y < H; y += 17) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      ctx.fillStyle = spec.wall; ctx.fillRect(0, 0, W, FL);
+      ctx.fillStyle = spec.stripe;
+      for (let x = 0; x < W; x += 22) ctx.fillRect(x, 0, 10, FL);
+      ctx.fillStyle = spec.trim; ctx.fillRect(0, FL - 22, W, 22);
+      ctx.fillStyle = skin === 'night' ? '#5864a3' : skin === 'pink' ? '#ebb6c8' : skin === 'sakura' ? '#d4a987' : skin === 'mushroom' ? '#c2a67a' : '#d9b995';
+      ctx.fillRect(0, FL - 24, W, 3);
+      ctx.fillStyle = skin === 'night' ? '#48528a' : skin === 'pink' ? '#d99bb1' : skin === 'sakura' ? '#b88b68' : skin === 'mushroom' ? '#a6875c' : '#c8a178';
+      ctx.fillRect(0, FL - 2, W, 3);
+      const fl = ctx.createLinearGradient(0, FL, 0, H);
+      fl.addColorStop(0, spec.fl0); fl.addColorStop(1, spec.fl1);
+      ctx.fillStyle = fl; ctx.fillRect(0, FL, W, H - FL);
     }
-    // 门口小垫子
-    ctx.fillStyle = skin === 'night' ? 'rgba(182,190,245,0.28)' : 'rgba(255,244,218,0.82)';
-    ctx.strokeStyle = skin === 'night' ? '#8c96d6' : '#c49664'; ctx.lineWidth = 1.6;
-    rr(ctx, W / 2 - 28, H - 14, 56, 12, 6); ctx.fill(); ctx.stroke();
 
     // 2. 家具与本屋团灵分层绘制
     const fItems = (room && room.items) ? room.items : [];
     const inDangos = SN.inHouseDangos(S, hid);
     // 底层地毯
+    R._roomBubbles = [];
     for (const it of fItems) {
       const f = SN.FURN[it.k];
-      if (f && f.layer === 'floor') { spr(f.ico, it.x, it.y); drawRoomSel(ctx, it, UI); }
+      if (f && f.layer === 'floor') {
+        const hop = it._hopT > 0 ? Math.sin((it._hopT / 0.55) * Math.PI) * 3 : 0;
+        spr(f.ico, it.x, it.y - hop);
+        if (it._say) R._roomBubbles.push({ text: it._say.text, x: it.x, y: it.y - 26, alpha: Math.min(1, it._say.t / 0.35), bg: '#fffaf0', prio: 4, t: it._say.t });
+        drawRoomSel(ctx, it, UI);
+      }
     }
     // 中后景家具 + 团灵按 y 排序（坐在家具上的团灵紧跟该家具之后画）
     const mid = [];
@@ -1364,7 +1297,7 @@
       mid.push({
         y: it.y, ord: 0,
         f: () => {
-          if (f.glow) {
+          if (f.glow && !it.off) {
             ctx.save();
             const rad = f.rarity === 'SSR' ? 62 : 48;
             const gy = it.y - (f.isBed ? 42 : 48);
@@ -1375,11 +1308,19 @@
             ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(it.x, gy, rad, 0, 6.3); ctx.fill();
             ctx.restore();
           }
-          spr(f.ico, it.x, it.y);
-          if (f.rarity === 'SSR') {
+          const hop = it._hopT > 0 ? Math.sin((it._hopT / 0.55) * Math.PI) * 5.5 : 0;
+          const fsy = hop ? 1 + 0.05 * Math.sin((it._hopT / 0.55) * Math.PI) : 1;
+          const shake = it._shakeT > 0 ? Math.sin(it._shakeT * 36) * 0.12 * (it._shakeT / 0.85) : 0;
+          const filter = it.off ? 'brightness(0.76) saturate(0.85)' : undefined;
+          spr(f.ico, it.x, it.y - hop, { sx: 1 / Math.sqrt(fsy), sy: fsy, rot: shake, filter });
+          if (f.rarity === 'SSR' && !it.off) {
             const sx = it.x + Math.sin(t * 2.2 + it.id) * 18;
             const sy = it.y - 44 + Math.cos(t * 2.8 + it.id) * 10;
             spr('icon_sparkle', sx, sy, { s: 0.24, alpha: 0.55 + 0.35 * Math.sin(t * 4 + it.id) });
+          }
+          if (it._say) {
+            const ay = (G.ATLAS[f.ico] && G.ATLAS[f.ico].ay) || 54;
+            R._roomBubbles.push({ text: it._say.text, x: it.x, y: it.y - Math.min(82, ay + 6) - hop, alpha: Math.min(1, it._say.t / 0.35), bg: '#fffaf0', prio: 4, t: it._say.t });
           }
           drawRoomSel(ctx, it, UI);
         },
@@ -1405,10 +1346,9 @@
         },
       });
     }
-    R._roomBubbles = [];
     mid.sort((a, b) => (a.y - b.y) || (a.ord - b.ord));
     for (const u of mid) u.f();
-    drawBubbles(ctx, R._roomBubbles);
+    drawBubbles(ctx, R._roomBubbles, W);
     R._roomBubbles = null;
 
     if (!inDangos.length) {
@@ -1486,6 +1426,16 @@
       ctx.fillStyle = `rgba(255, 255, 255, ${0.88 * fade})`;
       ctx.beginPath(); ctx.arc(f.x, f.y, (f.s || 2.6) * (1 - 0.3 * p), 0, 6.3); ctx.fill();
       ctx.restore();
+    }
+    else if (f.k === 'note') {
+      ctx.save(); ctx.globalAlpha = fade; ctx.font = 'bold 14px "Microsoft YaHei UI",sans-serif';
+      ctx.fillStyle = '#f5a623'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
+      ctx.strokeText(f.sym || '♪', f.x, f.y); ctx.fillText(f.sym || '♪', f.x, f.y); ctx.restore();
+    }
+    else if (f.k === 'ember') {
+      ctx.save(); ctx.globalAlpha = 0.9 * fade;
+      ctx.fillStyle = p < 0.45 ? '#ffe066' : '#ff7b3b';
+      ctx.beginPath(); ctx.arc(f.x, f.y, (f.s || 2.5) * (1 - 0.4 * p), 0, 6.3); ctx.fill(); ctx.restore();
     }
     else if (f.k === 'text') { pill(f.text, f.x, f.y, { icon: f.icon, alpha: fade, bg: f.bg }); }
   }

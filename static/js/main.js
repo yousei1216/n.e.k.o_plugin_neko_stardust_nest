@@ -46,7 +46,9 @@
       else if (e.type === 'ur_crop' || e.type === 'gacha_figurine') SN.SFX.play(S, 'ur');
       else if (e.type === 'gacha_luxury' && (e.rarity === 'SSR' || e.rarity === 'UR')) SN.SFX.play(S, 'ur');
       else if (e.type === 'gacha_dango' && e.rarity === 'SSR') SN.SFX.play(S, 'ur');
-      else if (e.type === 'wish' || e.type === 'exp_claim' || e.type === 'poke_decor' || e.type === 'poke_figurine') SN.SFX.play(S, 'chime');
+      else if (e.type === 'poke_decor') SN.SFX.play(S, e.sfx || 'chime');
+      else if (e.type === 'poke_room_furn') SN.SFX.play(S, e.sfx || 'soft');
+      else if (e.type === 'wish' || e.type === 'exp_claim' || e.type === 'poke_figurine') SN.SFX.play(S, 'chime');
     }
     if (SN.Neko) SN.Neko.onEvent(e, S);          // 猫娘联动钩子
   }

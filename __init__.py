@@ -326,7 +326,7 @@ class StardustNestPlugin(NekoPluginBase):
         if self._bridge.httpd is None:
             self._bridge.start()
         return (f"{_plugin_origin()}/plugin/{PLUGIN_ID}/ui/widget.html"
-                f"?b={self._bridge.port}&k={self._bridge.token}&v=120")
+                f"?b={self._bridge.port}&k={self._bridge.token}&v=130")
 
     def _auto_open_thread(self):
         # 独立守护线程：不依赖事件循环（生命周期钩子返回后循环可能就没了）
